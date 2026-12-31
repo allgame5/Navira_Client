@@ -619,7 +619,7 @@ final class McGame implements Game {
 	@Override
 	public void openFile(Path file) {
 		//#if MC >= 260300
-		net.minecraft.util.Util.getPlatform().openUri(file.toUri());
+		com.mojang.blaze3d.Blaze3D.openUri(file.toUri());
 		//#elif MC >= 12111
 		net.minecraft.util.Util.getPlatform().openPath(file);
 		//#else

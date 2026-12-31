@@ -131,8 +131,19 @@ final class SelfTest {
 				}
 			}
 			case 3 -> {
-				for (String command : new String[] { "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 6000", "gamemode survival @a",
-						"fill -8 199 -8 8 199 8 minecraft:grass_block", "tp @a 0 200 0 0 0", "kill @e[type=!player]", "item replace entity @a armor.head with minecraft:diamond_helmet",
+				if (tries++ == 0) {
+					// Erst schweben, bis die Umgebung geladen ist, dann den Boden bauen.
+					command("gamemode spectator @a");
+					command("tp @a 0 200 0 0 0");
+					wait = 80;
+					return;
+				}
+
+				tries = 0;
+				command("fill -8 199 -8 8 199 8 minecraft:grass_block");
+				command("tp @a 0 200 0 0 0");
+
+				for (String command : new String[] { "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 6000", "gamemode survival @a", "kill @e[type=!player]", "item replace entity @a armor.head with minecraft:diamond_helmet",
 						"item replace entity @a armor.chest with minecraft:diamond_chestplate", "item replace entity @a armor.legs with minecraft:iron_leggings", "item replace entity @a armor.feet with minecraft:golden_boots",
 						"item replace entity @a weapon.mainhand with minecraft:bow", "give @a minecraft:arrow 40", "give @a minecraft:golden_apple 5", "give @a minecraft:ender_pearl 3", "effect give @a minecraft:speed 90 1",
 						"effect give @a minecraft:regeneration 60 4" }) {
