@@ -1,0 +1,70 @@
+// Gemeinsames Bauskript aller Adapter. „target“ ist die passende Zeile aus versions.json.
+import groovy.json.JsonSlurper
+
+def target = new JsonSlurper().parse(rootProject.file('versions.json')).find { "mc-${it.mc}" == project.name }
+def modern = target.id >= 260000
+apply plugin: modern ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+
+base { archivesName = "naviraclient-mc${target.mc}" }
+version = "${project.mod_version}.${target.id}" // jede Version braucht eine eigene Nummer, damit Fabric auswählen kann
+
+dependencies {
+	minecraft "com.mojang:minecraft:${target.mc}"
+	if (modern) {
+		implementation "net.fabricmc:fabric-loader:${loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+	} else {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+	}
+	compileOnly project(':core')
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+}
+
+// Wertet die Zeilen //#if, //#elif, //#else und //#endif aus.
+def preprocess = tasks.register('preprocess', eu.codeflash.tools.Preprocess) {
+	source = rootProject.layout.projectDirectory.dir('adapter/src/main/java')
+	output = layout.buildDirectory.dir('generated/adapter')
+	minecraft = target.id
+}
+sourceSets.main {
+	java.srcDirs = [preprocess.flatMap { it.output }]
+	resources.srcDirs = [rootProject.file('adapter/src/main/resources')]
+}
+
+processResources {
+	def values = [version: project.version, minecraft: target.mc, range: target.range]
+	inputs.properties values
+	filesMatching('fabric.mod.json') { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = modern ? 25 : 21
+}
+
+jar { exclude 'com/terraformersmc/**' } // Mod Menu bringt seine Klassen selbst mit
+
+// Fertige Jar dorthin legen, wo „bundle“ sie sucht.
+def jarTask = tasks.named(modern ? 'jar' : 'remapJar')
+tasks.register('collect', Copy) {
+	from(jarTask)
+	into(rootProject.file('adapters'))
+}
+
+// Startet das echte Spiel mit der fertigen Sammel-Jar, öffnet das Fenster und beendet es wieder.
+tasks.register('selfTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.setFrom(fileTree(rootProject.file('dist')) { include '*.jar' }, fileTree(rootProject.file('modmenu')) { include '*.jar' }, configurations.productionRuntimeMods)
+	jvmArgs.add('-Dnaviraclient.selftest=true')
+	jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true') // Testrechner haben keine Grafikkarte
+	useXVFB = false // den Bildschirm stellt der Workflow bereit
+	javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(modern ? 25 : 21) }
+}
+
+// Nur zum Entwickeln: Klassenpfad, um nachzusehen, wie etwas in dieser Version heißt.
+tasks.register('pfad') {
+	def path = sourceSets.main.compileClasspath
+	inputs.files(path)
+	doLast { new File(rootDir, 'pfad.txt').text = path.asPath }
+}

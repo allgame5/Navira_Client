@@ -1,0 +1,24 @@
+import groovy.json.JsonSlurper
+
+pluginManagement {
+	repositories {
+		maven { url = 'https://maven.fabricmc.net/' }
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'naviraclient'
+include 'core'
+
+// -Pmc=1.21.1 baut nur diesen Adapter, -Pmc=all alle. Ohne Angabe nur den Kern.
+def wanted = providers.gradleProperty('mc').getOrElse('')
+new JsonSlurper().parse(file('versions.json')).each { v ->
+	if (wanted == 'all' || wanted == v.mc) {
+		include "mc-${v.mc}"
+		def dir = file("build/mc/${v.mc}")
+		dir.mkdirs()
+		project(":mc-${v.mc}").projectDir = dir
+		project(":mc-${v.mc}").buildFileName = '../../../adapter/build.gradle'
+	}
+}

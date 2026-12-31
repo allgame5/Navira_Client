@@ -1,0 +1,29 @@
+plugins {
+	id 'java-library'
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly 'com.google.code.gson:gson:2.10.1' // bringt Minecraft selbst mit
+	compileOnly "navira:NaviraCORE:${core_version}"
+}
+
+base { archivesName = 'naviraclient-core' }
+
+processResources {
+	def values = [version: project.version]
+	inputs.properties values
+	filesMatching('fabric.mod.json') { expand values }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+jar {
+	from(rootProject.file('Rubik-LICENSE.txt'))
+}

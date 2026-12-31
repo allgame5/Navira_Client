@@ -1,0 +1,43 @@
+import groovy.json.JsonSlurper
+import groovy.json.JsonOutput
+
+plugins {
+	// Bis 1.21.11 ist Minecraft verschleiert, ab 26.1 nicht mehr. Dafür gibt es zwei Varianten von Loom.
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+}
+
+allprojects {
+	group = 'eu.codeflash'
+	version = project.mod_version
+	repositories {
+		ivy {
+			url = 'https://github.com/allgame5'
+			patternLayout { artifact '[module]/releases/download/v[revision]/[module].jar' }
+			metadataSources { artifact() }
+			content { includeGroup 'navira' }
+		}
+	}
+}
+
+// Packt den Kern und alle fertigen Adapter aus dem Ordner „adapters“ in eine einzige Jar.
+tasks.register('bundle', Jar) {
+	description = 'Baut die eine Jar für alle Minecraft-Versionen.'
+	dependsOn ':core:jar'
+	archiveFileName = 'NaviraCLIENT.jar'
+	destinationDirectory = layout.projectDirectory.dir('dist')
+	def adapters = fileTree('adapters') { include '*.jar' }
+	inputs.files(adapters)
+	from({ zipTree(project(':core').tasks.named('jar').get().archiveFile) }) { exclude 'META-INF/MANIFEST.MF', 'fabric.mod.json' }
+	from(adapters) { into 'META-INF/jars' }
+	def meta = layout.buildDirectory.file('bundle/fabric.mod.json')
+	from(meta)
+	doFirst {
+		if (adapters.empty) throw new GradleException('Kein Adapter im Ordner „adapters“ gefunden.')
+		def core = zipTree(project(':core').tasks.named('jar').get().archiveFile).matching { include 'fabric.mod.json' }.singleFile
+		def json = new JsonSlurper().parse(core)
+		json.jars = adapters.files*.name.sort().collect { [file: "META-INF/jars/$it".toString()] }
+		meta.get().asFile.parentFile.mkdirs()
+		meta.get().asFile.setText(JsonOutput.prettyPrint(JsonOutput.toJson(json)), 'UTF-8')
+	}
+}
