@@ -1,7 +1,9 @@
 # Navira Client
 
 Fabric-Mod mit HUD, PvP-Anzeigen, Optik und Werkzeugen im Stil des [Navira Launchers](https://navira.codeflash.eu/) und von [NaviraMENUS](https://github.com/allgame5/NaviraMENUS).
-**Eine einzige Datei** für Minecraft **1.21 bis 26.4.1**. Nötig sind Fabric, die [Fabric API](https://modrinth.com/mod/fabric-api) und [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest).
+**Eine einzige Datei** für Minecraft **1.21 bis 26.4.1**. Nötig sind Fabric und die [Fabric API](https://modrinth.com/mod/fabric-api).
+
+Der Client ist eine eigenständige Mod. Liegt [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest) daneben, klinkt er sich dort ein: Einstellungen und Design gleichen sich mit dem Launcher und anderen PCs ab, und das Navira-Logo erscheint auch bei anderen Spielern.
 
 ## Herunterladen
 
@@ -18,7 +20,7 @@ Fabric-Mod mit HUD, PvP-Anzeigen, Optik und Werkzeugen im Stil des [Navira Launc
 | Aussehen | Zehn Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
 | Client | Menü mit Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
 
-Design und Einstellungen gelten über NaviraCORE in jeder Instanz.
+Design und Einstellungen gelten in jeder Instanz auf diesem PC, mit NaviraCORE auch auf anderen.
 
 ## Bedienung
 

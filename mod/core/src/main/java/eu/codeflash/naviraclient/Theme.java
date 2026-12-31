@@ -3,9 +3,6 @@ package eu.codeflash.naviraclient;
 import java.util.Locale;
 import java.util.Map;
 
-import eu.codeflash.naviracore.NaviraCore;
-import eu.codeflash.naviracore.SettingsFile;
-
 /** Das Design teilen sich alle Navira-Mods und der Launcher. Farben wie in NaviraMENUS. */
 public enum Theme {
 	WINTER(0xFF2F6FED, 0xFF3D7DFA, 0xFF5B93FF, "Winter", "Winter"),
@@ -14,7 +11,7 @@ public enum Theme {
 	CORAL(0xFF8A4FE0, 0xFF9A62EE, 0xFFBE94FF, "Koralle", "Coral"),
 	CITY(0xFF128A9C, 0xFF1A9EB2, 0xFF4FD6E8, "Tiefe Stadt", "Deep City");
 
-	private static final SettingsFile DESIGN = NaviraCore.design();
+	private static final Link.Store DESIGN = Link.design();
 	private static Theme current = WINTER;
 
 	public final String key = name().toLowerCase(Locale.ROOT);

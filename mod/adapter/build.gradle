@@ -62,7 +62,9 @@ tasks.register('collect', Copy) {
 
 // Startet das echte Spiel mit der fertigen Sammel-Jar, legt eine Welt an, benutzt alle Funktionen und beendet es wieder.
 tasks.register('selfTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.setFrom(fileTree(rootProject.file('dist')) { include '*.jar' }, configurations.naviraCore, configurations.productionRuntimeMods)
+	// Zwei Versionen laufen ohne NaviraCORE: Der Client muss auch allein funktionieren.
+	def alone = target.mc in ['1.21.4', '26.3']
+	mods.setFrom(fileTree(rootProject.file('dist')) { include '*.jar' }, alone ? files() : configurations.naviraCore, configurations.productionRuntimeMods)
 	jvmArgs.add('-Dnaviraclient.selftest=true')
 	programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
 	jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true') // Testrechner haben keine Grafikkarte

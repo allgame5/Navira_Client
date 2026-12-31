@@ -10,11 +10,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-import eu.codeflash.naviracore.NaviraCore;
-import eu.codeflash.naviracore.SettingsFile;
-
 /**
- * Profile und alle Einstellungen. Über NaviraCORE gelten sie in jeder Instanz und werden mit anderen PCs abgeglichen.
+ * Profile und alle Einstellungen. Sie gelten in jeder Instanz, mit NaviraCORE auch auf anderen PCs.
  * Gespeichert wird nur, was vom Standard abweicht, und zwar neben dem Spiel in einem eigenen Thread.
  */
 final class Config {
@@ -32,23 +29,7 @@ final class Config {
 	private static final String CODE = "NAVIRA1:";
 	private static final long DELAY_NANOS = 1_500_000_000L;
 
-	private static final SettingsFile FILE = NaviraCore.settings("naviraclient");
-	private static final Reader STORED = new Reader() {
-		@Override
-		public boolean flag(String key, boolean fallback) {
-			return FILE.flag(key, fallback);
-		}
-
-		@Override
-		public int number(String key, int fallback) {
-			return FILE.number(key, fallback);
-		}
-
-		@Override
-		public String text(String key, String fallback) {
-			return FILE.text(key, fallback);
-		}
-	};
+	private static final Link.Store FILE = Link.settings();
 	/** Beendet sich nach ein paar Sekunden ohne Arbeit selbst. */
 	private static final ThreadPoolExecutor WORKER = new ThreadPoolExecutor(1, 1, 5L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), task -> {
 		Thread thread = new Thread(task, "Navira Client");
@@ -110,7 +91,7 @@ final class Config {
 
 	private static void loadProfile() {
 		SAVED.clear();
-		apply(STORED, "p." + profile + ".");
+		apply(FILE, "p." + profile + ".");
 		collect(false).forEach(SAVED::put);
 	}
 

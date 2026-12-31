@@ -4,9 +4,9 @@ import java.time.LocalTime;
 import java.util.UUID;
 
 import eu.codeflash.naviraclient.Hooks;
+import eu.codeflash.naviraclient.Link;
 import eu.codeflash.naviraclient.Theme;
 import eu.codeflash.naviraclient.mc.mixin.OptionAccess;
-import eu.codeflash.naviracore.NaviraCore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -101,7 +101,7 @@ public final class Tweaks {
 	public static Component badge(UUID player, Component name) {
 		boolean own = Minecraft.getInstance().player != null && player.equals(Minecraft.getInstance().player.getUUID());
 
-		if (own ? !Hooks.badgeOwn : !NaviraCore.players().contains(player)) {
+		if (own ? !Hooks.badgeOwn : !Link.usesNavira(player)) {
 			return name;
 		}
 

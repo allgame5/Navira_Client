@@ -11,11 +11,16 @@ allprojects {
 	group = 'eu.codeflash'
 	version = project.mod_version
 	repositories {
-		ivy {
-			url = 'https://github.com/allgame5'
-			patternLayout { artifact '[module]/releases/download/v[revision]/[module].jar' }
-			metadataSources { artifact() }
-			content { includeGroup 'navira' }
+		// Nur dort suchen, sonst fragt Gradle auch jedes andere Verzeichnis nach NaviraCORE.
+		exclusiveContent {
+			forRepository {
+				ivy {
+					url = 'https://github.com/allgame5'
+					patternLayout { artifact '[module]/releases/download/v[revision]/[module].jar' }
+					metadataSources { artifact() }
+				}
+			}
+			filter { includeGroup 'navira' }
 		}
 	}
 }

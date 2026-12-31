@@ -2,8 +2,6 @@ package eu.codeflash.naviraclient;
 
 import java.util.List;
 
-import eu.codeflash.naviracore.NaviraCore;
-
 /** Änderungen am Aussehen der Welt. Sie setzen nur Werte in {@link Hooks}, gezeichnet wird im Adapter. */
 final class VisualModules {
 	private VisualModules() {
@@ -106,7 +104,7 @@ final class VisualModules {
 		void disabled() {
 			Hooks.badge = "";
 			Hooks.badgeTab = Hooks.badgeName = Hooks.badgeOwn = false;
-			NaviraCore.players().stop();
+			Link.players().stop();
 		}
 
 		@Override
@@ -121,7 +119,7 @@ final class VisualModules {
 
 			// Allein in der eigenen Welt braucht es keine Verbindung.
 			if (!Client.game().serverAddress().isEmpty()) {
-				NaviraCore.players().watch(this.show.on);
+				Link.players().watch(this.show.on);
 			}
 		}
 
@@ -136,6 +134,10 @@ final class VisualModules {
 			}
 
 			line(gfx, "Alex", this.tag.on, x + 70F, y, true);
+
+			if (!Link.KNOWS_PLAYERS) {
+				Ui.center(gfx, T.t("Andere Spieler erkennt der Client nur mit NaviraCORE ab 1.1.0", "Other players are only recognized with NaviraCORE 1.1.0 or newer"), Type.SMALL, x, y + 36F, 300, Ui.WHITE);
+			}
 		}
 
 		private void line(Gfx gfx, String name, boolean logo, float x, float middle, boolean plate) {
