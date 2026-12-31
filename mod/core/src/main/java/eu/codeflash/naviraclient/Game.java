@@ -59,6 +59,9 @@ public interface Game {
 	/** Adresse des Servers, leer im Einzelspieler und im Menü. */
 	String serverAddress();
 
+	/** Hält der Spieler gerade die Spielerliste offen? */
+	boolean playerList();
+
 	/** Name der Einzelspielerwelt, sonst leer. */
 	String worldName();
 

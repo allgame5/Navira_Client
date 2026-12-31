@@ -244,6 +244,11 @@ final class McGame implements Game {
 	}
 
 	@Override
+	public boolean playerList() {
+		return MC.options.keyPlayerList.isDown();
+	}
+
+	@Override
 	public String serverAddress() {
 		ServerData server = MC.getCurrentServer();
 		return MC.level == null || MC.hasSingleplayerServer() || server == null ? "" : server.ip;

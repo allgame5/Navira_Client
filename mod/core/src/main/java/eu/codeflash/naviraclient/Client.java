@@ -289,7 +289,14 @@ public final class Client {
 		}
 
 		if (HudEditor.open == null) {
+			boolean list = game.playerList();
+
 			for (HudModule module : hud) {
+				// Oben in der Mitte steht die Spielerliste, solange Tab gedrückt ist.
+				if (list && module.top(height) < height / 2 && module.left(width) < width * 0.7F && module.left(width) + module.shownWidth() > width * 0.3F) {
+					continue;
+				}
+
 				module.draw(gfx, width, height);
 			}
 		}

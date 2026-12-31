@@ -179,6 +179,7 @@ public final class Vorschau implements Game, Gfx {
 	@Override public String serverAddress() { return "play.example.net"; }
 	@Override public String worldName() { return ""; }
 	@Override public String dimension() { return "minecraft:overworld"; }
+	@Override public boolean playerList() { return false; }
 	@Override public String biome() { return "Verschneite Ebene"; }
 	@Override public double x() { return 128.4; }
 	@Override public double y() { return 71; }
