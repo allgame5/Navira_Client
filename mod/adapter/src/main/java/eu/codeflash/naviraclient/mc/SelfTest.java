@@ -24,7 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 final class SelfTest {
 	static final boolean WANTED = Boolean.getBoolean("naviraclient.selftest");
 	private static final Minecraft MC = Minecraft.getInstance();
-	private static final String[] PAGES = { "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR", "target", "coordinates" };
+	private static final String[] PAGES = { "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR", "target", "badge", "coordinates" };
 
 	private static int step;
 	private static int wait;
@@ -245,10 +245,26 @@ final class SelfTest {
 					next(20);
 				});
 			}
-			case 10 -> {
-				picture("ruecken");
-				next(30);
-			}
+			case 10 -> picture("ruecken", () -> {
+				// Allein zeigt Minecraft die Spielerliste nur, wenn darin auch etwas gezählt wird.
+				command("scoreboard objectives add navira dummy");
+				command("scoreboard objectives setdisplay list navira");
+				MC.options.keyPlayerList.setDown(true);
+				wait = 20;
+				after = () -> picture("tab", () -> {
+					MC.options.keyPlayerList.setDown(false);
+					command("scoreboard objectives remove navira");
+					String own = Tweaks.tab(MC.getConnection().getPlayerInfo(MC.player.getUUID()), net.minecraft.network.chat.Component.literal("x")).getString();
+					String other = Tweaks.badge(new java.util.UUID(1L, 2L), net.minecraft.network.chat.Component.literal("x")).getString();
+
+					if (!own.equals(Hooks.badge + " x") || !other.equals("x")) {
+						finish(false, "Navira-Logo " + own + " / " + other);
+						return;
+					}
+
+					next(10);
+				});
+			});
 			case 11 -> {
 				MC.options.setCameraType(CameraType.FIRST_PERSON);
 				MC.player.setXRot(55F);

@@ -13,7 +13,7 @@ Fabric-Mod mit HUD, PvP-Anzeigen, Optik und Werkzeugen im Stil des [Navira Launc
 | --- | --- |
 | HUD | FPS, CPS, Tastenanzeige, Rüstung, Trankeffekte, Koordinaten, Ping, Geschwindigkeit, Uhrzeit, Himmelsrichtung, Arbeitsspeicher, Haltbarkeit |
 | PvP | Trefferfarbe, Combo-Zähler, Schadensanzeige, Fadenkreuz, Reichweite, Angriffs-Abklingzeit, Trefferklang, Ziel-Anzeige, Kill-Zähler, Pfeilzähler |
-| Optik | Fullbright, Namensschilder, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel |
+| Optik | Fullbright, Namensschilder, Navira-Logo bei allen, die auch mit dem Client spielen, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel |
 | Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler |
 | Aussehen | Zehn Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
 | Client | Menü mit Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
@@ -45,6 +45,7 @@ Befehle im Chat gehen nie an den Server:
 
 ## Gut zu wissen
 
+- **Navira-Logo:** Auf einem Server fragt die Mod alle 30 Sekunden den Server von [NaviraCORE](https://github.com/allgame5/NaviraCORE), wer gerade mit Navira spielt, und meldet sich selbst dort. Der bekommt Name und UUID deines Minecraft-Kontos, aber nicht, wo du spielst oder wen du siehst. Der Schalter „Anderen zeigen, dass ich Navira nutze“ blendet dein Logo bei allen aus. Ist die ganze Funktion aus, gibt es keine Verbindung. Auf Servern ohne echte Minecraft-Konten sind andere Spieler nicht zu erkennen.
 - Manche Server verbieten einzelne Funktionen, zum Beispiel Freelook, Wegpunkte oder Auto Text. Halte dich an ihre Regeln.
 - Flügel, Tageszeit, Wetter und Namensschilder siehst nur du.
 - Die Linienbreite der Block-Markierung wirkt ab Minecraft 1.21.11.

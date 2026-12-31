@@ -1,13 +1,9 @@
-Zehn Stile für die Anzeigen und ein neuer HUD-Editor.
+Navira-Logo neben dem Namen.
 
-- Zehn Stile: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber und Hell. Jede Anzeige bekommt ihren eigenen, oder alle zusammen denselben
-- Je Anzeige einstellbar: Akzentfarbe, Deckkraft und Größe von 50 bis 300 %
-- HUD-Editor: Größe an den Ecken ziehen, dazu eine Leiste mit Stil, Größe, Einstellungen, Zurücksetzen und Ausschalten
-- Große Vorschau in den Einstellungen jeder Anzeige und des Fadenkreuzes
-- Ziel-Anzeige mit Kopf des Gegners, nachlaufendem Lebensbalken und Vergleich mit deinem Leben
-- Verlaufskurven für FPS, Ping und Geschwindigkeit, Balken für Arbeitsspeicher und Trankeffekte, Wegpunkte im Kompass, Biom und Blickrichtung bei den Koordinaten
-- Sanfte Bewegungen bei Tasten, Combo, Kills und Schadenszahlen
+- Wer gerade mit dem Navira Client spielt, bekommt das N in der Spielerliste (Tab) und über dem Kopf
+- Einstellbar unter Optik → Navira-Logo: vier Formen, Farbe, vor oder hinter dem Namen, Tab und Namensschild getrennt
+- Mit „Anderen zeigen, dass ich Navira nutze“ entscheidest du, ob andere dein Logo sehen
 
-Deine Einstellungen aus 1.0.0 bleiben erhalten.
+**Wichtig:** Diese Version braucht [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest) ab 1.1.0. Bitte beide Dateien austauschen.
 
-Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric, die Fabric API und [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest).
+Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric, die Fabric API und NaviraCORE.

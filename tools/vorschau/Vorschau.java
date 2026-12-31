@@ -57,6 +57,7 @@ public final class Vorschau implements Game, Gfx {
 		v.frame(w); w.click(260, 185, 0);
 		v.shot(out, "menu-detail", w);
 		v.shot(out, "menu-fadenkreuz", new Window(Client.module("crosshair")));
+		v.shot(out, "menu-logo", new Window(Client.module("badge")));
 		v.shot(out, "menu-anzeige", new Window(Client.module("target")));
 		w = new Window(Client.module("coordinates")); v.frame(w); w.scroll(300, 200, -6.2F);
 		v.shot(out, "menu-galerie", w);

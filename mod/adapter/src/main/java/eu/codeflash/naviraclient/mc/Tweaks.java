@@ -1,14 +1,22 @@
 package eu.codeflash.naviraclient.mc;
 
 import java.time.LocalTime;
+import java.util.UUID;
 
 import eu.codeflash.naviraclient.Hooks;
 import eu.codeflash.naviraclient.Theme;
 import eu.codeflash.naviraclient.mc.mixin.OptionAccess;
+import eu.codeflash.naviracore.NaviraCore;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+//#if MC >= 12109
+import net.minecraft.network.chat.FontDescription;
+//#else
+import net.minecraft.resources.ResourceLocation;
+//#endif
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -30,6 +38,15 @@ public final class Tweaks {
 	}
 
 	private static final int VANILLA_HIT = 0xB2FF0000;
+
+	//#if MC >= 12109
+	private static final FontDescription FONT = new FontDescription.Resource(Ids.of("badge"));
+	//#else
+	private static final ResourceLocation FONT = Ids.of("badge");
+	//#endif
+	private static Component logo;
+	private static String logoText = "";
+	private static int logoColor;
 
 	public static HitPaint hitPaint;
 	/** Farbe für die nächste angelegte Textur, 0: das Rot von Minecraft. */
@@ -80,7 +97,42 @@ public final class Tweaks {
 		return (Hooks.fogDistance != 1F || Hooks.fogColor != 0) && player != null && !player.isUnderWater() && !player.isInLava();
 	}
 
+	/** Setzt das Navira-Logo neben den Namen, wenn der Spieler gerade mit Navira spielt. */
+	public static Component badge(UUID player, Component name) {
+		boolean own = Minecraft.getInstance().player != null && player.equals(Minecraft.getInstance().player.getUUID());
+
+		if (own ? !Hooks.badgeOwn : !NaviraCore.players().contains(player)) {
+			return name;
+		}
+
+		if (logo == null || !logoText.equals(Hooks.badge) || logoColor != Hooks.badgeColor) {
+			logoText = Hooks.badge;
+			logoColor = Hooks.badgeColor;
+			logo = Component.literal(logoText).withStyle(style -> style.withColor(logoColor & 0xFFFFFF).withFont(FONT));
+		}
+
+		return Hooks.badgeAfter ? Component.empty().append(name).append(" ").append(logo) : Component.empty().append(logo).append(" ").append(name);
+	}
+
+	/** Name in der Spielerliste. */
+	public static Component tab(PlayerInfo player, Component name) {
+		if (!Hooks.badgeTab || name == null) {
+			return name;
+		}
+
+		//#if MC >= 12109
+		return badge(player.getProfile().id(), name);
+		//#else
+		return badge(player.getProfile().getId(), name);
+		//#endif
+	}
+
 	public static Component name(Entity entity, Component name) {
+		Component shown = tag(entity, name);
+		return Hooks.badgeName && shown != null && entity instanceof Player ? badge(entity.getUUID(), shown) : shown;
+	}
+
+	private static Component tag(Entity entity, Component name) {
 		if (!Hooks.nametags || name == null || !(entity instanceof Player player)) {
 			return name;
 		}

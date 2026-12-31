@@ -215,3 +215,19 @@ for row, (count, start, stop, long, wide, shade) in enumerate([(9, -30, 72, 96, 
 wing = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' + "".join(f for _, f in feathers)
            + '<path d="M5 74C10 62 18 52 32 46" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/></svg>', 512, 512)
 save(wing, "entity/wing")
+
+
+# Logo neben Spielernamen: vier Zeichen einer eigenen Schrift, siehe font/badge.json. Das erste behält seine Farben.
+N = "M6 8h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM23 4h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 9.500l12 6v7L10 16.500z"
+SMALL = f'<path transform="translate(16 16) scale(.68) translate(-16 -16)" d="{N}" fill="#000"/>'
+badges = [
+    '<path d="M6 8h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z" fill="#5b93ff"/><path d="M23 4h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#2f6fed"/><path d="M11 10l10 5v7L11 17z" fill="#d5e3ff"/>',
+    f'<mask id="m"><rect width="32" height="32" fill="#fff"/>{SMALL}</mask><rect x="1" y="1" width="30" height="30" rx="7" fill="#fff" mask="url(#m)"/>',
+    f'<mask id="m"><rect width="32" height="32" fill="#fff"/>{SMALL.replace(".68", ".6")}</mask><circle cx="16" cy="16" r="15.500" fill="#fff" mask="url(#m)"/>',
+    f'<path d="{N}" fill="#fff"/>',
+]
+strip = Image.new("RGBA", (36 * len(badges), 36))
+for i, shape in enumerate(badges):
+    image = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{"3 3 26 26" if i in (0, 3) else "0 0 32 32"}">{shape}</svg>', 36, 36)
+    strip.paste(image if i == 0 else white(image), (36 * i, 0))
+save(strip, "gui/badge")

@@ -47,6 +47,15 @@ public final class Hooks {
 	public static boolean nametagHealth;
 	public static boolean nametagOwn;
 
+	/** Zeichen des Navira-Logos in der Schrift „badge“, leer: ausgeschaltet. */
+	public static String badge = "";
+	public static int badgeColor;
+	public static boolean badgeAfter;
+	public static boolean badgeTab;
+	public static boolean badgeName;
+	/** Ob man selbst ein Logo hat. */
+	public static boolean badgeOwn;
+
 	public static boolean crosshair;
 	/** Die Symbole aktiver Effekte oben rechts weglassen. */
 	public static boolean hideEffects;

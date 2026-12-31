@@ -2,6 +2,8 @@ package eu.codeflash.naviraclient;
 
 import java.util.List;
 
+import eu.codeflash.naviracore.NaviraCore;
+
 /** Änderungen am Aussehen der Welt. Sie setzen nur Werte in {@link Hooks}, gezeichnet wird im Adapter. */
 final class VisualModules {
 	private VisualModules() {
@@ -10,6 +12,7 @@ final class VisualModules {
 	static void add(List<Module> modules) {
 		modules.add(new Fullbright());
 		modules.add(new Nametags());
+		modules.add(new Badge());
 		modules.add(new CustomTime());
 		modules.add(new Weather());
 		modules.add(new Particles());
@@ -64,6 +67,93 @@ final class VisualModules {
 		void disabled() {
 			Hooks.nametags = Hooks.nametagHealth = Hooks.nametagOwn = false;
 			Hooks.nametagColor = 0;
+		}
+	}
+
+	/** Navira-Logo bei allen, die gerade mit dem Client spielen. Wer das ist, weiß NaviraCORE. */
+	private static final class Badge extends Module {
+		private static final int CELL = 36;
+
+		private final Setting.Choice look = choice("look", "Aussehen", "Look", "logo", "Logo", "Logo", "square", "Eckig", "Square", "round", "Rund", "Round", "plain", "Einfarbig", "Plain");
+		private final Setting.Color color = color("color", "Farbe (außer beim Logo)", "Color (not for the logo)", Setting.Color.THEME);
+		private final Setting.Choice place = choice("place", "Platz", "Position", "before", "Vor dem Namen", "Before the name", "after", "Dahinter", "After it");
+		private final Setting.Toggle tab = toggle("tab", "In der Spielerliste (Tab)", "In the player list (tab)", true);
+		private final Setting.Toggle tag = toggle("tag", "Über den Spielern", "Above players", true);
+		private final Setting.Toggle show = toggle("show", "Anderen zeigen, dass ich Navira nutze", "Show others that I use Navira", true);
+
+		Badge() {
+			super("badge", Category.VISUALS, Icon.USER, true, "", T.of("Navira-Logo", "Navira Badge"), T.of("Zeigt, wer auch mit Navira spielt", "Shows who else plays with Navira"));
+			this.previews = true;
+		}
+
+		@Override
+		void changed() {
+			if (on()) {
+				Hooks.badge = String.valueOf((char) (0xE001 + this.look.index));
+				Hooks.badgeColor = argb();
+				Hooks.badgeAfter = this.place.is("after");
+				Hooks.badgeTab = this.tab.on;
+				Hooks.badgeName = this.tag.on;
+				Hooks.badgeOwn = this.show.on;
+			}
+		}
+
+		private int argb() {
+			return this.look.is("logo") ? 0xFFFFFFFF : this.color.argb();
+		}
+
+		@Override
+		void disabled() {
+			Hooks.badge = "";
+			Hooks.badgeTab = Hooks.badgeName = Hooks.badgeOwn = false;
+			NaviraCore.players().stop();
+		}
+
+		@Override
+		boolean ticks() {
+			return true;
+		}
+
+		@Override
+		void tick() {
+			// Das Design kann sich ändern, ohne dass diese Einstellungen es tun.
+			Hooks.badgeColor = argb();
+
+			// Allein in der eigenen Welt braucht es keine Verbindung.
+			if (!Client.game().serverAddress().isEmpty()) {
+				NaviraCore.players().watch(this.show.on);
+			}
+		}
+
+		@Override
+		void preview(Gfx gfx, float x, float y) {
+			String[] names = { Client.game().playerName(), "Steve", "Alex" };
+
+			for (int i = 0; i < names.length; i++) {
+				int top = Math.round(y) - 25 + i * 17;
+				Ui.fill(gfx, Math.round(x) - 125, top, 112, 16, 0x66000000);
+				line(gfx, names[i], this.tab.on && (i == 2 || i == 0 && this.show.on), x - 120F, top + 8F, false);
+			}
+
+			line(gfx, "Alex", this.tag.on, x + 70F, y, true);
+		}
+
+		private void line(Gfx gfx, String name, boolean logo, float x, float middle, boolean plate) {
+			Label label = Label.of(name, plate ? Type.HEAD : Type.NORMAL);
+			int size = plate ? 12 : 9;
+			int wide = label.width + (logo ? size + 3 : 0);
+			float left = plate ? x - wide / 2F : x;
+
+			if (plate) {
+				Ui.fill(gfx, Math.round(left) - 4, Math.round(middle) - 9, wide + 8, 18, 0x66000000);
+			}
+
+			if (logo) {
+				int at = Math.round(this.place.is("after") ? left + label.width + 3 : left);
+				gfx.part("textures/gui/badge.png", at, Math.round(middle - size / 2F), size, size, this.look.index * CELL, 0F, CELL, CELL, 4 * CELL, CELL, Ui.faded(argb()));
+			}
+
+			label.left(gfx, logo && !this.place.is("after") ? left + size + 3 : left, middle, Ui.WHITE, false);
 		}
 	}
 
