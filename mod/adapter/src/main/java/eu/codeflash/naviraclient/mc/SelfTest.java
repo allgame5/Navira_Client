@@ -82,7 +82,8 @@ final class SelfTest {
 
 	private static LivingEntity zombie() {
 		for (Entity entity : MC.level.entitiesForRendering()) {
-			if (entity instanceof LivingEntity living && entity != MC.player) {
+			// Tiere weit unter der Plattform kennt der Client ebenfalls, sie zählen nicht.
+			if (entity instanceof LivingEntity living && entity != MC.player && Math.abs(entity.getY() - 200.0) < 3.0) {
 				return living;
 			}
 		}
