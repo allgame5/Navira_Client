@@ -12,6 +12,12 @@ allprojects {
 	version = project.mod_version
 	repositories {
 		ivy {
+			url = rootProject.file('kern')
+			patternLayout { artifact '[module].jar' }
+			metadataSources { artifact() }
+			content { includeGroup 'navira' }
+		}
+		ivy {
 			url = 'https://github.com/allgame5'
 			patternLayout { artifact '[module]/releases/download/v[revision]/[module].jar' }
 			metadataSources { artifact() }
