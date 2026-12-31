@@ -191,7 +191,8 @@ final class SelfTest {
 			case 8 -> {
 				if (Client.testCombo() < 1) {
 					if (++missed > 30) {
-						finish(false, "Treffer nicht erkannt");
+						LivingEntity target = zombie();
+						finish(false, "Treffer nicht erkannt, Leben " + (target == null ? "-" : target.getHealth() + ", hurtTime " + target.hurtTime + ", Entfernung " + target.distanceTo(MC.player) + ", " + target) + ", " + Client.testCombat());
 					} else if (missed % 5 == 0) {
 						step = 7;
 						wait = 20;

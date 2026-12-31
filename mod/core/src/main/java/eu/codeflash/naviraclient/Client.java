@@ -323,6 +323,10 @@ public final class Client {
 		return Combat.combo;
 	}
 
+	public static String testCombat() {
+		return Combat.describe();
+	}
+
 	/** Für den automatischen Test: alles an oder zurück auf den Anfang. */
 	public static void testAll(boolean on) {
 		for (Module module : MODULES) {

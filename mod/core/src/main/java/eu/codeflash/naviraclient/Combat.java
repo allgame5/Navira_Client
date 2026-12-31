@@ -42,6 +42,11 @@ final class Combat {
 		needed = listeners.length > 0;
 	}
 
+	/** Für die Fehlersuche im automatischen Test. */
+	static String describe() {
+		return "Ziel " + last + ", seit Angriff " + sinceAttack + ", seit Treffer " + sinceHit + ", Entfernung " + reach + ", hurt " + hurtBefore + ", Leben " + healthBefore;
+	}
+
 	static void reset() {
 		last = -1;
 		combo = 0;
