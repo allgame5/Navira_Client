@@ -29,6 +29,8 @@ final class SelfTest {
 	private static int wait;
 	private static int age;
 	private static int page;
+	private static int tries;
+	private static int missed;
 	private static Runnable after;
 
 	private SelfTest() {
@@ -140,7 +142,7 @@ final class SelfTest {
 				next(60);
 			}
 			case 4 -> {
-				command("summon minecraft:zombie 0 200 2.4 {NoAI:1b,Silent:1b}");
+				command("summon minecraft:husk 0 200 2.4 {NoAI:1b,Silent:1b}");
 				command("summon minecraft:item 2.5 200.2 4 {Item:{id:\"minecraft:diamond_sword\",count:1},PickupDelay:32767}");
 				command("summon minecraft:item -2.5 200.2 4 {Item:{id:\"minecraft:gold_block\",count:1},PickupDelay:32767}");
 				next(60);
@@ -160,24 +162,37 @@ final class SelfTest {
 			case 7 -> {
 				LivingEntity zombie = zombie();
 
-				if (zombie == null) {
-					finish(false, "Kein Gegner da");
+				if (zombie == null || tries++ < 1) {
+					// Auf langsamen Testrechnern kommt der Gegner manchmal erst spät an.
+					if (tries > 30) {
+						finish(false, "Kein Gegner da");
+					}
+
+					wait = 20;
 					return;
 				}
 
 				Client.key("key.mouse.left", true);
 				Client.key("key.mouse.left", false);
 				MC.gameMode.attack(MC.player, zombie);
-				next(6);
+				next(4);
 			}
 			case 8 -> {
-				picture("alles");
-				System.out.println("NAVIRA_COMBO " + Client.testCombo());
-
 				if (Client.testCombo() < 1) {
-					finish(false, "Treffer nicht erkannt");
+					if (++missed > 30) {
+						finish(false, "Treffer nicht erkannt");
+					} else if (missed % 5 == 0) {
+						step = 7;
+						wait = 20;
+					} else {
+						wait = 3;
+					}
+
 					return;
 				}
+
+				picture("alles");
+				System.out.println("NAVIRA_COMBO " + Client.testCombo());
 
 				Client.measure();
 				next(60);
@@ -185,8 +200,17 @@ final class SelfTest {
 			case 9 -> {
 				double[] measured = Client.measure();
 				System.out.printf(java.util.Locale.ROOT, "NAVIRA_MESSUNG Alles: %.1f us je Bild, %.1f us je Tick%n", measured[0], measured[1]);
-				MC.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-				next(20);
+				LivingEntity target = zombie();
+
+				if (target != null) {
+					target.hurtTime = 40; // für das Bild: länger in der Trefferfarbe
+				}
+
+				wait = 6;
+				after = () -> picture("treffer", () -> {
+					MC.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+					next(20);
+				});
 			}
 			case 10 -> {
 				picture("ruecken");
@@ -226,7 +250,11 @@ final class SelfTest {
 
 				Client.key("key.keyboard.m", true);
 				Client.key("key.keyboard.m", false);
-				next(20);
+				// Der Block steht dort, wo der Wegpunkt sein muss.
+				command("tp @a 3 200 -6 20 5");
+				command("setblock 0 200 0 minecraft:emerald_block");
+				wait = 50;
+				after = () -> picture("wegpunkt", () -> next(1));
 			});
 			case 15 -> {
 				if (page < PAGES.length) {

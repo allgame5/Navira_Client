@@ -134,7 +134,7 @@ abstract class HudModule extends Module {
 
 	static void box(Gfx gfx, int x, int y, int width, int height) {
 		if (Config.background > 0) {
-			Ui.sprite(gfx, "hud", x, y, width, height, Math.round(Config.background * 2.55F) << 24 | 0xFFFFFF);
+			Ui.surface(gfx, x, y, width, height, Math.round(Config.background * 2.55F) << 24 | 0xFFFFFF);
 		}
 	}
 

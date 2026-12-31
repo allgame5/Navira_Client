@@ -123,6 +123,8 @@ def surface(width, height, radius, fill, opacity, line):
 
 
 save(surface(64, 14, 3, "#0D1119", 0.86, 0.10), "gui/ui/hud")
+for name, width, height in (("key", 19, 19), ("button", 29, 19), ("bar", 61, 12)):
+    save(surface(width, height, 3, "#0D1119", 0.86, 0.10), f"gui/ui/hud_{name}")
 save(surface(128, 64, 6, "#0E121B", 0.965, 0.11), "gui/ui/window")
 save(white(svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.500" fill="#fff"/></svg>', 64, 64)), "gui/dot")
 

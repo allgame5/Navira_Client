@@ -30,7 +30,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
+//#if MC >= 260200
+import net.minecraft.world.entity.EntityTypes;
+//#else
 import net.minecraft.world.entity.EntityType;
+//#endif
 
 /** Verbindet den versionsunabhängigen Kern mit dieser Minecraft-Version. */
 public final class ClientEntry implements ClientModInitializer {
@@ -92,7 +96,11 @@ public final class ClientEntry implements ClientModInitializer {
 		//#else
 		LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
 		//#endif
+			//#if MC >= 260200
+			if (type == EntityTypes.PLAYER) {
+			//#else
 			if (type == EntityType.PLAYER) {
+			//#endif
 				helper.register((net.minecraft.client.renderer.entity.layers.RenderLayer) new Wings((net.minecraft.client.renderer.entity.RenderLayerParent) renderer));
 			}
 		});

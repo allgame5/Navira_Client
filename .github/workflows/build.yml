@@ -47,8 +47,13 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
-      # Maven-Server antworten manchmal kurz nicht, deshalb bis zu zwei Versuche.
-      - run: gradle -Pmc=${{ matrix.mc }} :mc-${{ matrix.mc }}:collect || { sleep 30; gradle -Pmc=${{ matrix.mc }} :mc-${{ matrix.mc }}:collect; }
+      # Maven-Server antworten manchmal kurz nicht, deshalb bis zu drei Versuche.
+      - run: |
+          for pause in 0 30 60; do
+            sleep $pause
+            gradle -Pmc=${{ matrix.mc }} :mc-${{ matrix.mc }}:collect && exit 0
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: adapter-${{ matrix.mc }}

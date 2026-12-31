@@ -55,7 +55,7 @@ final class Window implements View {
 	/** Beim nächsten Öffnen geht es dort weiter, wo man war. */
 	private static Page last = Page.HUD;
 	/** Solange das Menü offen ist, bleibt das HUD dahinter weg. */
-	static boolean open;
+	static Window open;
 
 	private Page page;
 	private Module module;
@@ -101,7 +101,7 @@ final class Window implements View {
 	}
 
 	Window(Page page) {
-		open = true;
+		open = this;
 		open(page);
 		this.background.number = Config.background;
 		this.shadow.on = Config.shadow;
@@ -1104,7 +1104,9 @@ final class Window implements View {
 
 	@Override
 	public void closed() {
-		open = false;
+		if (open == this) {
+			open = null;
+		}
 
 		if (this.pictures != null) {
 			this.pictures.close();

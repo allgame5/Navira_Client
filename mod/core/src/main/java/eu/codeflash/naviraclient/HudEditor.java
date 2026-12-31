@@ -6,7 +6,7 @@ final class HudEditor implements View {
 	private static final int BAR = 24;
 
 	/** Solange der Editor offen ist, zeichnet er die Anzeigen selbst. */
-	static boolean open;
+	static HudEditor open;
 
 	private HudModule held;
 	private HudModule selected;
@@ -16,7 +16,7 @@ final class HudEditor implements View {
 	private long refreshed;
 
 	HudEditor() {
-		open = true;
+		open = this;
 	}
 
 	@Override
@@ -245,7 +245,9 @@ final class HudEditor implements View {
 
 	@Override
 	public void closed() {
-		open = false;
+		if (open == this) {
+			open = null;
+		}
 
 		// Anzeigen ohne echten Inhalt zeigten im Editor Beispiele.
 		if (Client.game().inWorld()) {

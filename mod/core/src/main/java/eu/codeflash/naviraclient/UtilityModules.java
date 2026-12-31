@@ -459,7 +459,7 @@ final class UtilityModules {
 		private int count;
 
 		ItemCounter() {
-			super("itemcounter", Category.UTILITY, Icon.LAYERS, false, 2, 1, -6, -30, T.of("Item-Zähler", "Item Counter"), T.of("Zählt bis zu vier Gegenstände im Inventar", "Counts up to four items in your inventory"));
+			super("itemcounter", Category.UTILITY, Icon.LAYERS, false, 0, 0, 74, 78, T.of("Item-Zähler", "Item Counter"), T.of("Zählt bis zu vier Gegenstände im Inventar", "Counts up to four items in your inventory"));
 
 			for (int i = 0; i < SLOTS; i++) {
 				this.ids[i] = text("item" + (i + 1), "Gegenstand " + (i + 1), "Item " + (i + 1), INITIAL[i], 60);

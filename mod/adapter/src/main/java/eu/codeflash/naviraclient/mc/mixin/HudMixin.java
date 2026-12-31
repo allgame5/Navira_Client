@@ -12,13 +12,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Lässt das Fadenkreuz von Minecraft weg, solange das eigene gezeichnet wird. */
+/** Lässt Fadenkreuz und Effekt-Symbole von Minecraft weg, solange die eigenen gezeichnet werden. */
 //#if MC >= 260200
 @Mixin(Hud.class)
 //#else
 @Mixin(Gui.class)
 //#endif
-abstract class CrosshairMixin {
+abstract class HudMixin {
 	//#if MC >= 260000
 	@Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
 	//#else
@@ -26,6 +26,17 @@ abstract class CrosshairMixin {
 	//#endif
 	private void navira$crosshair(CallbackInfo ci) {
 		if (Hooks.crosshair && Minecraft.getInstance().options.getCameraType().isFirstPerson() && Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isSpectator()) {
+			ci.cancel();
+		}
+	}
+
+	//#if MC >= 260000
+	@Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
+	//#else
+	@Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
+	//#endif
+	private void navira$effects(CallbackInfo ci) {
+		if (Hooks.hideEffects) {
 			ci.cancel();
 		}
 	}

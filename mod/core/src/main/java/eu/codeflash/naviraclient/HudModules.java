@@ -113,7 +113,7 @@ final class HudModules {
 		private Label left, right;
 
 		Keystrokes() {
-			super("keystrokes", Category.HUD, Icon.KEYBOARD, true, 0, 2, 6, -6, T.of("Tastenanzeige", "Keystrokes"), T.of("WASD, Shift, Leertaste und Maustasten", "WASD, shift, space and mouse buttons"));
+			super("keystrokes", Category.HUD, Icon.KEYBOARD, true, 0, 0, 6, 78, T.of("Tastenanzeige", "Keystrokes"), T.of("WASD, Shift, Leertaste und Maustasten", "WASD, shift, space and mouse buttons"));
 		}
 
 		@Override
@@ -299,6 +299,7 @@ final class HudModules {
 		private static final int MAX = 10;
 		private static final int LINE = 18;
 		private final Setting.Toggle icons = toggle("icons", "Symbole", "Icons", true);
+		private final Setting.Toggle only = toggle("only", "Symbole von Minecraft ausblenden", "Hide Minecraft icons", true);
 		private final Game.Effect[] effects = new Game.Effect[MAX];
 		private final Label[] names = new Label[MAX];
 		private final Label[] times = new Label[MAX];
@@ -306,11 +307,22 @@ final class HudModules {
 		private int count;
 
 		Potions() {
-			super("potions", Category.HUD, Icon.FLASK, true, 0, 1, 6, 0, T.of("Trankeffekte", "Potion HUD"), T.of("Aktive Effekte mit Restzeit", "Active effects with time left"));
+			super("potions", Category.HUD, Icon.FLASK, true, 2, 1, -6, -16, T.of("Trankeffekte", "Potion HUD"), T.of("Aktive Effekte mit Restzeit", "Active effects with time left"));
 
 			for (int i = 0; i < MAX; i++) {
 				this.effects[i] = new Game.Effect();
 			}
+		}
+
+		@Override
+		void changed() {
+			super.changed();
+			Hooks.hideEffects = on() && this.only.on;
+		}
+
+		@Override
+		void disabled() {
+			Hooks.hideEffects = false;
 		}
 
 		@Override
@@ -487,7 +499,7 @@ final class HudModules {
 		private int next;
 
 		Speed() {
-			super("speed", Category.HUD, Icon.ZAP, false, 0, 0, 6, 78, "", T.of("Geschwindigkeit", "Speed Display"), T.of("Blöcke pro Sekunde", "Blocks per second"));
+			super("speed", Category.HUD, Icon.ZAP, false, 2, 0, -6, 70, "", T.of("Geschwindigkeit", "Speed Display"), T.of("Blöcke pro Sekunde", "Blocks per second"));
 		}
 
 		@Override

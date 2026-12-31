@@ -260,7 +260,7 @@ public final class Client {
 
 	/** Zeichnet alles über dem Spiel. */
 	public static void hud(Gfx gfx) {
-		if (!ready || !inWorld || Window.open || game.hudHidden()) {
+		if (!ready || !inWorld || Window.open != null || game.hudHidden()) {
 			return;
 		}
 
@@ -273,7 +273,7 @@ public final class Client {
 			overlay.overlay(gfx, width, height);
 		}
 
-		if (!HudEditor.open) {
+		if (HudEditor.open == null) {
 			for (HudModule module : hud) {
 				if (module.visible) {
 					gfx.push(module.left(width), module.top(height), module.zoom());

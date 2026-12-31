@@ -202,8 +202,10 @@ final class McGame implements Game {
 	}
 
 	private static boolean debug() {
-		//#if MC >= 12109
+		//#if MC >= 12111
 		return MC.debugEntries.isOverlayVisible();
+		//#elif MC >= 12109
+		return MC.debugEntries.isF3Visible();
 		//#else
 		return MC.getDebugOverlay().showDebugScreen();
 		//#endif
@@ -616,7 +618,9 @@ final class McGame implements Game {
 
 	@Override
 	public void openFile(Path file) {
-		//#if MC >= 12111
+		//#if MC >= 260300
+		net.minecraft.util.Util.getPlatform().openUri(file.toUri());
+		//#elif MC >= 12111
 		net.minecraft.util.Util.getPlatform().openPath(file);
 		//#else
 		net.minecraft.Util.getPlatform().openPath(file);

@@ -50,7 +50,7 @@ public final class Vorschau implements Game, Gfx {
 		for (int i = 0; i < 30; i++) { Combat.sinceReach = 0; Client.tick(); Combat.combo = 4; }
 		v.shot(out, "hud-alles", null);
 		v.shot(out, "editor", new HudEditor());
-		HudEditor.open = false;
+		HudEditor.open = null;
 		Client.testAll(false);
 		for (Window.Page page : Window.Page.values()) v.shot(out, "menu-" + page.name().toLowerCase(), new Window(page));
 		Window w = new Window(Window.Page.PVP);

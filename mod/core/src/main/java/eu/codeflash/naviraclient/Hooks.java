@@ -48,6 +48,8 @@ public final class Hooks {
 	public static boolean nametagOwn;
 
 	public static boolean crosshair;
+	/** Die Symbole aktiver Effekte oben rechts weglassen. */
+	public static boolean hideEffects;
 
 	public static int wings;
 	public static float wingsSpeed = 1F;

@@ -328,7 +328,7 @@ final class PvpModules {
 		private float shown;
 
 		TargetHud() {
-			super("target", Category.PVP, Icon.TARGET, false, 1, 1, 0, 70, T.of("Ziel-Anzeige", "Target HUD"), T.of("Name, Leben und Rüstung des Gegners", "Name, health and armor of the opponent"));
+			super("target", Category.PVP, Icon.TARGET, false, 1, 1, 92, 30, T.of("Ziel-Anzeige", "Target HUD"), T.of("Name, Leben und Rüstung des Gegners", "Name, health and armor of the opponent"));
 		}
 
 		@Override

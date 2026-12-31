@@ -15,6 +15,11 @@ final class Ui {
 	static final int DANGER = 0xFFFF7A7A;
 	static final int LINE = 0x14FFFFFF;
 
+	private static final String HUD = "textures/gui/ui/hud.png";
+	private static final String HUD_KEY = "textures/gui/ui/hud_key.png";
+	private static final String HUD_BUTTON = "textures/gui/ui/hud_button.png";
+	private static final String HUD_BAR = "textures/gui/ui/hud_bar.png";
+
 	/** Deckkraft für alles, was gerade gezeichnet wird. */
 	static float fade = 1F;
 
@@ -118,6 +123,24 @@ final class Ui {
 
 				gfx.part(sprite.path, x + width - edge, y + partY, edge, partHeight, sprite.width - edge, v, edge, sourceHeight, sprite.width, sprite.height, argb);
 			}
+		}
+	}
+
+	/**
+	 * Fläche hinter einer Anzeige, mit so wenigen Zeichenbefehlen wie möglich: Häufige Größen haben ein eigenes Bild und
+	 * brauchen nur einen, einzeilige Anzeigen drei. Nur der Rest wird aus neun Teilen gebaut.
+	 */
+	static void surface(Gfx gfx, int x, int y, int width, int height, int argb) {
+		String whole = height == 19 && width == 19 ? HUD_KEY : height == 19 && width == 29 ? HUD_BUTTON : height == 12 && width == 61 ? HUD_BAR : null;
+
+		if (whole != null) {
+			gfx.part(whole, x, y, width, height, 0F, 0F, width, height, width, height, argb);
+		} else if (height == HudModule.ROW && width > 8) {
+			gfx.part(HUD, x, y, 4, height, 0F, 0F, 4, height, 64, height, argb);
+			gfx.part(HUD, x + 4, y, width - 8, height, 4F, 0F, 56, height, 64, height, argb);
+			gfx.part(HUD, x + width - 4, y, 4, height, 60F, 0F, 4, height, 64, height, argb);
+		} else {
+			sprite(gfx, "hud", x, y, width, height, argb);
 		}
 	}
 
