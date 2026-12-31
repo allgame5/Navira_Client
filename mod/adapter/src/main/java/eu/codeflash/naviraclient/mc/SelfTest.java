@@ -146,7 +146,7 @@ final class SelfTest {
 				command("fill -8 199 -8 8 199 8 minecraft:grass_block");
 				command("tp @a 0 200 0 0 0");
 
-				for (String command : new String[] { "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 6000", "gamemode survival @a", "kill @e[type=!player]", "item replace entity @a armor.head with minecraft:diamond_helmet",
+				for (String command : new String[] { "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 6000", "kill @e[type=!player]", "item replace entity @a armor.head with minecraft:diamond_helmet",
 						"item replace entity @a armor.chest with minecraft:diamond_chestplate", "item replace entity @a armor.legs with minecraft:iron_leggings", "item replace entity @a armor.feet with minecraft:golden_boots",
 						"item replace entity @a weapon.mainhand with minecraft:bow", "give @a minecraft:arrow 40", "give @a minecraft:golden_apple 5", "give @a minecraft:ender_pearl 3", "effect give @a minecraft:speed 90 1",
 						"effect give @a minecraft:regeneration 60 4" }) {
@@ -165,12 +165,14 @@ final class SelfTest {
 
 					tries = 1;
 					step = 3;
-					command("effect give @a minecraft:instant_health 1 5");
 					wait = 40;
 					return;
 				}
 
 				missed = 0;
+				// Erst jetzt landen: vorher würde die Spielfigur durch den noch unbekannten Boden fallen.
+				command("tp @a 0 200 0 0 0");
+				command("gamemode survival @a");
 				command("summon minecraft:husk 0 200 2.4 {NoAI:1b,Silent:1b}");
 				command("summon minecraft:item 2.5 200.2 4 {Item:{id:\"minecraft:diamond_sword\",count:1},PickupDelay:32767}");
 				command("summon minecraft:item -2.5 200.2 4 {Item:{id:\"minecraft:gold_block\",count:1},PickupDelay:32767}");
@@ -191,7 +193,7 @@ final class SelfTest {
 			case 7 -> {
 				LivingEntity zombie = zombie();
 
-				if (zombie == null || tries++ < 1) {
+				if (tries++ < 1 || zombie == null) {
 					// Auf langsamen Testrechnern kommt der Gegner manchmal erst spät an.
 					if (tries > 30) {
 						finish(false, "Kein Gegner da");
