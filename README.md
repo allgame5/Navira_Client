@@ -41,7 +41,7 @@ Befehle im Chat gehen nie an den Server:
 - Ausgeschaltete Funktionen laufen nicht mit. Nur die eingeschalteten stehen in den Listen, die je Bild und je Tick durchlaufen werden.
 - Texte und Größen werden höchstens zwanzigmal in der Sekunde berechnet, je Bild wird nur noch gezeichnet.
 - Gespeichert wird gesammelt in einem eigenen Thread, der sich danach beendet. Mitten im Spiel wird nichts von der Festplatte gelesen.
-- Jeder Build misst den Verbrauch in jeder Minecraft-Version, siehe `ergebnis.txt` im Zweig [ergebnis](https://github.com/allgame5/Navira_Client/tree/ergebnis). Die Testrechner haben keine Grafikkarte, echte PCs sind deutlich schneller.
+- Jeder Build misst den Verbrauch in jeder Minecraft-Version, siehe `ergebnis.txt` je Version im Zweig [ergebnis](https://github.com/allgame5/Navira_Client/tree/ergebnis). Die Testrechner haben keine Grafikkarte, echte PCs sind deutlich schneller.
 
 ## Gut zu wissen
 

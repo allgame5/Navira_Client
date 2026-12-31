@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 //#endif
 import net.minecraft.client.server.IntegratedServer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -133,6 +134,7 @@ final class SelfTest {
 			}
 			case 3 -> {
 				if (tries++ == 0) {
+					missed = 0;
 					// Erst schweben, bis die Umgebung geladen ist, dann den Boden bauen.
 					command("gamemode spectator @a");
 					command("tp @a 0 200 0 0 0");
@@ -154,6 +156,21 @@ final class SelfTest {
 				next(60);
 			}
 			case 4 -> {
+				if (MC.level.getBlockState(new BlockPos(0, 199, 0)).isAir()) {
+					// Auf langsamen Testrechnern war die Umgebung noch nicht geladen, also noch einmal bauen.
+					if (++missed > 10) {
+						finish(false, "Kein Boden");
+						return;
+					}
+
+					tries = 1;
+					step = 3;
+					command("effect give @a minecraft:instant_health 1 5");
+					wait = 40;
+					return;
+				}
+
+				missed = 0;
 				command("summon minecraft:husk 0 200 2.4 {NoAI:1b,Silent:1b}");
 				command("summon minecraft:item 2.5 200.2 4 {Item:{id:\"minecraft:diamond_sword\",count:1},PickupDelay:32767}");
 				command("summon minecraft:item -2.5 200.2 4 {Item:{id:\"minecraft:gold_block\",count:1},PickupDelay:32767}");
@@ -211,6 +228,7 @@ final class SelfTest {
 				next(60);
 			}
 			case 9 -> {
+				tries = 0;
 				double[] measured = Client.measure();
 				System.out.printf(java.util.Locale.ROOT, "NAVIRA_MESSUNG Alles: %.1f us je Bild, %.1f us je Tick%n", measured[0], measured[1]);
 				LivingEntity target = zombie();
@@ -272,12 +290,6 @@ final class SelfTest {
 			case 15 -> {
 				if (page < PAGES.length) {
 					Client.testView(PAGES[page]);
-
-					if (PAGES[page].equals("coordinates")) {
-						// Bis zur Auswahl der Stile.
-						McGame.screen().mouseScrolled(McGame.screen().width * 0.6, McGame.screen().height * 0.6, 0.0, -6.2);
-					}
-
 					step = 16;
 					wait = 30;
 				} else {
@@ -294,6 +306,13 @@ final class SelfTest {
 			case 16 -> {
 				if (!(McGame.screen() instanceof ViewScreen view) || view.drawn < 3) {
 					finish(false, "Seite " + PAGES[page]);
+					return;
+				}
+
+				if (PAGES[page].equals("coordinates") && tries++ == 0) {
+					// Bis zur Auswahl der Stile.
+					view.mouseScrolled(view.width * 0.6, view.height * 0.6, 0.0, -6.2);
+					wait = 30;
 					return;
 				}
 
