@@ -47,11 +47,6 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
-      - name: NaviraCORE aus dem Zweig bauen (nur zum Testen)
-        working-directory: ${{ github.workspace }}
-        run: |
-          git clone -q --depth 1 -b logo https://github.com/allgame5/NaviraCORE /tmp/kern
-          mkdir -p mod/kern && (cd /tmp/kern/mod && gradle -q jar) && cp /tmp/kern/mod/build/libs/NaviraCORE.jar mod/kern/
       # Maven-Server antworten manchmal kurz nicht, deshalb bis zu drei Versuche.
       - run: |
           for pause in 0 30 60; do
@@ -78,11 +73,6 @@ jobs:
         with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
-      - name: NaviraCORE aus dem Zweig bauen (nur zum Testen)
-        working-directory: ${{ github.workspace }}
-        run: |
-          git clone -q --depth 1 -b logo https://github.com/allgame5/NaviraCORE /tmp/kern
-          mkdir -p mod/kern && (cd /tmp/kern/mod && gradle -q jar) && cp /tmp/kern/mod/build/libs/NaviraCORE.jar mod/kern/
       - uses: actions/download-artifact@v7
         with: { pattern: adapter-*, path: mod/adapters, merge-multiple: true }
       - run: gradle bundle && ls -l dist adapters
@@ -112,11 +102,6 @@ jobs:
             25
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
-      - name: NaviraCORE aus dem Zweig bauen (nur zum Testen)
-        working-directory: ${{ github.workspace }}
-        run: |
-          git clone -q --depth 1 -b logo https://github.com/allgame5/NaviraCORE /tmp/kern
-          mkdir -p mod/kern && (cd /tmp/kern/mod && gradle -q jar) && cp /tmp/kern/mod/build/libs/NaviraCORE.jar mod/kern/
       - uses: actions/download-artifact@v7
         with: { name: NaviraCLIENT, path: mod/dist }
       - name: Testprogramme installieren
