@@ -20,6 +20,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 //#if MC >= 260400
 import net.minecraft.client.renderer.texture.ExternalTextureProvider;
@@ -62,6 +63,8 @@ final class McGame implements Game {
 	private final KeyMapping menu;
 	private int textures;
 	private CameraType view;
+	private String biomeId = "";
+	private String biomeName = "";
 	//#if MC >= 260400
 	private final Map<String, TextureResources> uploaded = new HashMap<>();
 	//#endif
@@ -261,38 +264,55 @@ final class McGame implements Game {
 	}
 
 	@Override
+	public String biome() {
+		if (MC.level == null || MC.player == null) {
+			return "";
+		}
+
+		String id = MC.level.getBiome(MC.player.blockPosition()).getRegisteredName();
+
+		// Der Name steht sonst jede Sekunde mehrmals neu im Speicher, obwohl er sich kaum ändert.
+		if (!id.equals(this.biomeId)) {
+			this.biomeId = id;
+			this.biomeName = Component.translatable("biome." + id.replace(':', '.').replace('/', '.')).getString(40);
+		}
+
+		return this.biomeName;
+	}
+
+	@Override
 	public double x() {
-		return MC.player.getX();
+		return MC.player == null ? 0.0 : MC.player.getX();
 	}
 
 	@Override
 	public double y() {
-		return MC.player.getY();
+		return MC.player == null ? 64.0 : MC.player.getY();
 	}
 
 	@Override
 	public double z() {
-		return MC.player.getZ();
+		return MC.player == null ? 0.0 : MC.player.getZ();
 	}
 
 	@Override
 	public float yaw() {
-		return MC.player.getYRot();
+		return MC.player == null ? 0F : MC.player.getYRot();
 	}
 
 	@Override
 	public float pitch() {
-		return MC.player.getXRot();
+		return MC.player == null ? 0F : MC.player.getXRot();
 	}
 
 	@Override
 	public float health() {
-		return MC.player.getHealth();
+		return MC.player == null ? 20F : MC.player.getHealth();
 	}
 
 	@Override
 	public int hurtTime() {
-		return MC.player.hurtTime;
+		return MC.player == null ? 0 : MC.player.hurtTime;
 	}
 
 	@Override
@@ -302,7 +322,7 @@ final class McGame implements Game {
 
 	@Override
 	public double reach() {
-		return MC.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
+		return MC.player == null ? 3.0 : MC.player.getAttributeValue(Attributes.ENTITY_INTERACTION_RANGE);
 	}
 
 	@Override
@@ -349,6 +369,10 @@ final class McGame implements Game {
 
 	@Override
 	public int countItem(String id) {
+		if (MC.player == null) {
+			return 0;
+		}
+
 		Item wanted = stack(id).getItem();
 		Inventory inventory = MC.player.getInventory();
 		int count = 0;
@@ -366,6 +390,10 @@ final class McGame implements Game {
 
 	@Override
 	public int countArrows() {
+		if (MC.player == null) {
+			return 0;
+		}
+
 		Inventory inventory = MC.player.getInventory();
 		int count = 0;
 
@@ -387,6 +415,10 @@ final class McGame implements Game {
 
 	@Override
 	public int effects(Effect[] out) {
+		if (MC.player == null) {
+			return 0;
+		}
+
 		int count = 0;
 
 		for (MobEffectInstance instance : MC.player.getActiveEffects()) {
@@ -408,6 +440,14 @@ final class McGame implements Game {
 
 	// ---------------------------------------------------------------- Andere Lebewesen
 
+	private static String skin(AbstractClientPlayer player) {
+		//#if MC >= 12109
+		return player.getSkin().body().texturePath().toString();
+		//#else
+		return player.getSkin().texture().toString();
+		//#endif
+	}
+
 	private static boolean fill(Entity entity, Target out) {
 		if (!(entity instanceof LivingEntity living) || entity == MC.player) {
 			return false;
@@ -421,6 +461,7 @@ final class McGame implements Game {
 		out.hurtTime = living.hurtTime;
 		out.dead = living.isDeadOrDying();
 		out.player = living instanceof Player;
+		out.skin = living instanceof AbstractClientPlayer player ? skin(player) : "";
 		out.distance = living.distanceTo(MC.player);
 		out.height = living.getBbHeight();
 		out.x = living.getX();

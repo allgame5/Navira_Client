@@ -87,6 +87,11 @@ final class Window implements View {
 	private final Setting.Toggle animations = new Setting.Toggle("animations", "Animationen", "Animations", true);
 
 	private final long opened = System.nanoTime();
+	/** Seit wann der jetzige Inhalt zu sehen ist. Die Karten gleiten nacheinander herein. */
+	private long entered = System.nanoTime();
+	private long sampled;
+	/** Größe der gerade bearbeiteten Anzeige. */
+	private final Setting.Slider size = new Setting.Slider("size", "Größe", "Size", HudModule.MIN_SCALE, HudModule.MAX_SCALE, 5, 100, value -> value + " %");
 	private long frame = System.nanoTime();
 	private float zoom = 1F;
 	private float originX, originY;
@@ -113,6 +118,22 @@ final class Window implements View {
 		}
 	}
 
+	/** Gleich mit den Einstellungen einer Funktion, etwa aus dem HUD-Editor. */
+	Window(Module module) {
+		this(page(module));
+		this.module = module;
+	}
+
+	private static Page page(Module module) {
+		for (Page page : Page.values()) {
+			if (page.category == module.category) {
+				return page;
+			}
+		}
+
+		return Page.HUD;
+	}
+
 	private void open(Page page) {
 		this.page = last = page;
 		this.module = null;
@@ -125,6 +146,7 @@ final class Window implements View {
 	}
 
 	private void scrollBack() {
+		this.entered = System.nanoTime();
 		this.scroll = this.scrollTarget = 0F;
 		this.confirm = null;
 		this.capturing = null;
@@ -215,7 +237,7 @@ final class Window implements View {
 			top += 22;
 		}
 
-		button(gfx, left, this.y + HEIGHT - 32, width, 20, Icon.MOVE, T.t("HUD bearbeiten", "Edit HUD"), true, Client::editHud);
+		button(gfx, left, this.y + HEIGHT - 32, width, 20, Icon.MOVE, T.t("HUD bearbeiten", "Edit HUD"), true, () -> Client.editHud(null));
 	}
 
 	private void content(Gfx gfx) {
@@ -317,7 +339,13 @@ final class Window implements View {
 			index++;
 
 			if (seen(cardY, CARD)) {
+				float in = entrance(index);
+				float before = Ui.fade;
+				Ui.fade = before * in;
+				gfx.push(0F, (1F - in) * 10F, 1F);
 				card(gfx, each, cardX, cardY, wide);
+				gfx.pop();
+				Ui.fade = before;
 			}
 		}
 
@@ -328,6 +356,11 @@ final class Window implements View {
 		return top + (index + 1) / 2 * (CARD + GAP);
 	}
 
+	/** Von 0 bis 1, für jede weitere Karte etwas später. */
+	private float entrance(int index) {
+		return Config.animations ? Ease.out(((System.nanoTime() - this.entered) / 1.0E9F - Math.min(index, 14) * 0.022F) / 0.32F) : 1F;
+	}
+
 	private static boolean matches(Module module, String wanted) {
 		return (module.name.german() + " " + module.name.english() + " " + module.info.get()).toLowerCase(Locale.ROOT).contains(wanted);
 	}
@@ -336,6 +369,11 @@ final class Window implements View {
 		boolean hovered = over(x, y, width, CARD);
 		slide(each);
 		Ui.sprite(gfx, hovered ? "soft_hover" : "soft", x, y, width, CARD);
+
+		if (each.shown > 0F) {
+			Ui.sprite(gfx, "primary", x, y, width, CARD, Ui.alpha(Theme.current().accent, 0.13F * each.shown));
+		}
+
 		Ui.sprite(gfx, "inset", x + 7, y + 8, 26, 26);
 
 		if (each.shown > 0F) {
@@ -356,11 +394,7 @@ final class Window implements View {
 			this.module = each;
 			this.search.set("");
 
-			for (Page page : Page.values()) {
-				if (page.category == each.category) {
-					this.page = last = page;
-				}
-			}
+			this.page = last = page(each);
 
 			scrollBack();
 		};
@@ -392,6 +426,18 @@ final class Window implements View {
 		}
 
 		top += 5;
+
+		if (each instanceof HudModule hud) {
+			top = stage(gfx, hud, left, top, width);
+		} else if (each.previews) {
+			if (seen(top, 92)) {
+				backdrop(gfx, left, top, width, 92);
+				each.preview(gfx, left + width / 2F, top + 46F);
+			}
+
+			top += 92 + GAP;
+		}
+
 		boolean hovered = over(left, top, width, ROW);
 		Ui.sprite(gfx, hovered ? "soft_hover" : "soft", left, top, width, ROW);
 		Ui.left(gfx, T.t("Eingeschaltet", "Enabled"), Type.NORMAL, left + 9, top + ROW / 2F, 200, Ui.INK);
@@ -399,11 +445,37 @@ final class Window implements View {
 		hit(left, top, width, ROW, () -> switchModule(each));
 		top += ROW + GAP;
 
+		Action changed = () -> {
+			each.changed();
+			Config.touch();
+		};
+		List<Setting> styling = each instanceof HudModule hud ? hud.styling : List.of();
+
 		for (Setting setting : each.settings) {
-			top = row(gfx, setting, left, top, width, () -> {
-				each.changed();
+			if (!styling.contains(setting)) {
+				top = row(gfx, setting, left, top, width, changed);
+			}
+		}
+
+		if (each instanceof HudModule hud) {
+			top = heading(gfx, T.t("Aussehen", "Appearance"), left, top, width);
+			top = gallery(gfx, hud, left, top, width, hud.style.index, index -> {
+				hud.style.index = index;
+				changed.run();
+			});
+			button(gfx, left, top, 190, 20, Icon.LAYERS, T.t("Für alle Anzeigen übernehmen", "Apply to all displays"), false, () -> {
+				styleAll(hud.style.index);
+				Notifications.show(Icon.PALETTE, hud.look().title.get(), T.t("Gilt jetzt für alle Anzeigen", "Now used by all displays"), Theme.current().bright);
+			});
+			top += 26;
+			this.size.number = hud.scale;
+			top = row(gfx, this.size, left, top, width, () -> {
+				hud.scale(this.size.number);
 				Config.touch();
 			});
+			top = row(gfx, hud.tone, left, top, width, changed);
+			top = row(gfx, hud.cover, left, top, width, changed);
+			top = heading(gfx, T.t("Bedienung", "Controls"), left, top, width);
 		}
 
 		top = row(gfx, each.key, left, top, width, Config::touch);
@@ -415,7 +487,7 @@ final class Window implements View {
 					Client.set(each, true);
 				}
 
-				Client.editHud();
+				Client.editHud((HudModule) each);
 			});
 			buttons += 136;
 		}
@@ -433,6 +505,88 @@ final class Window implements View {
 			Config.touch();
 		});
 		return top + 26;
+	}
+
+	private int heading(Gfx gfx, String text, int left, int top, int width) {
+		Ui.left(gfx, text, Type.HEAD, left, top + 9F, width, Ui.INK);
+		return top + 20;
+	}
+
+	private static void backdrop(Gfx gfx, int left, int top, int width, int tall) {
+		Ui.picture(gfx, "textures/gui/ui/theme_" + Theme.current().key + ".png", 512, 320, left, top, width, tall, 0.12F);
+		Ui.sprite(gfx, "ring", left, top, width, tall);
+	}
+
+	/** Große Vorschau: die Anzeige, wie sie im Spiel aussieht. */
+	private int stage(Gfx gfx, HudModule hud, int left, int top, int width) {
+		sample(hud);
+		int tall = 92;
+
+		if (seen(top, tall)) {
+			backdrop(gfx, left, top, width, tall);
+			fit(gfx, hud, left, top, width, tall, 2F * hud.zoom());
+		}
+
+		return top + tall + GAP;
+	}
+
+	/** Alle zehn Stile, gezeichnet mit der echten Anzeige. */
+	private int gallery(Gfx gfx, HudModule hud, int left, int top, int width, int chosen, java.util.function.IntConsumer choose) {
+		Look[] looks = Look.values();
+		int wide = (width - 4 * GAP) / 5;
+		int tall = 56;
+		sample(hud);
+
+		for (int i = 0; i < looks.length; i++) {
+			int index = i;
+			int x = left + i % 5 * (wide + GAP);
+			int y = top + i / 5 * (tall + GAP);
+
+			if (!seen(y, tall)) {
+				continue;
+			}
+
+			boolean selected = i == chosen;
+			boolean hovered = over(x, y, wide, tall);
+			Ui.picture(gfx, "textures/gui/ui/theme_" + Theme.current().key + ".png", 512, 320, x, y, wide, tall, hovered || selected ? 0.05F : 0.3F);
+			int before = hud.style.index;
+			hud.style.index = i;
+			fit(gfx, hud, x, y, wide, tall - 13, hovered ? 1.12F : 1F);
+			hud.style.index = before;
+			Ui.sprite(gfx, selected ? "ring_on" : hovered ? "ring_hover" : "ring", x, y, wide, tall);
+			Label name = Label.of(looks[i].title.get(), Type.SMALL);
+			Ui.sprite(gfx, selected ? "tag" : "hud", x + (wide - name.width) / 2 - 5, y + tall - 14, name.width + 10, 11);
+			name.left(gfx, x + (wide - name.width) / 2F, y + tall - 8.5F, selected ? Ui.WHITE : Ui.INK, false);
+			hit(x, y, wide, tall, () -> choose.accept(index));
+		}
+
+		return top + 2 * (tall + GAP);
+	}
+
+	/** Mittig in eine Fläche, höchstens so groß wie {@code most}. */
+	private static void fit(Gfx gfx, HudModule hud, int x, int y, int width, int height, float most) {
+		float zoom = Math.min(most, Math.min((width - 12F) / Math.max(1, hud.fullWidth()), (height - 10F) / Math.max(1, hud.height)));
+		gfx.push(x + (width - hud.fullWidth() * zoom) / 2F, y + (height - hud.height * zoom) / 2F, zoom);
+		hud.render(gfx);
+		gfx.pop();
+	}
+
+	private void sample(HudModule hud) {
+		if (System.nanoTime() - this.sampled > 100_000_000L) {
+			this.sampled = System.nanoTime();
+			hud.sample();
+		}
+	}
+
+	private static void styleAll(int index) {
+		for (Module each : Client.MODULES) {
+			if (each instanceof HudModule hud) {
+				hud.style.index = index;
+				hud.changed();
+			}
+		}
+
+		Config.touch();
 	}
 
 	/** Zeile mit Name links und dem passenden Bedienelement rechts. */
@@ -482,7 +636,7 @@ final class Window implements View {
 			});
 		} else if (setting instanceof Setting.Choice choice) {
 			segments(gfx, choice, right, top + 3, CONTROL + 60, changed);
-			nameSpace = width - Math.min(CONTROL + 60, choice.keys.length * 60) - 28;
+			nameSpace = width - Math.min(CONTROL + 60, total(choice)) - 28;
 		} else if (setting instanceof Setting.Color color) {
 			swatches(gfx, color, right, top, changed);
 			nameSpace = width - 226;
@@ -795,7 +949,18 @@ final class Window implements View {
 			hit(x, top, wide, 52, () -> Theme.select(theme));
 		}
 
-		top += 60;
+		top += 58;
+		top = heading(gfx, T.t("Stil aller Anzeigen", "Style of all displays"), left, top, width);
+		HudModule example = (HudModule) Client.module("coordinates");
+		int common = example.style.index;
+
+		for (Module each : Client.MODULES) {
+			if (each instanceof HudModule hud && hud.style.index != common) {
+				common = -1;
+			}
+		}
+
+		top = gallery(gfx, example, left, top, width, common, Window::styleAll);
 		Action changed = () -> {
 			Config.background = this.background.number;
 			Config.shadow = this.shadow.on;
@@ -1113,6 +1278,7 @@ final class Window implements View {
 			this.pictures = null;
 		}
 
+		Client.refreshDisplays();
 		Config.save();
 	}
 }

@@ -15,10 +15,6 @@ final class Ui {
 	static final int DANGER = 0xFFFF7A7A;
 	static final int LINE = 0x14FFFFFF;
 
-	private static final String HUD = "textures/gui/ui/hud.png";
-	private static final String HUD_KEY = "textures/gui/ui/hud_key.png";
-	private static final String HUD_BUTTON = "textures/gui/ui/hud_button.png";
-	private static final String HUD_BAR = "textures/gui/ui/hud_bar.png";
 
 	/** Deckkraft für alles, was gerade gezeichnet wird. */
 	static float fade = 1F;
@@ -126,27 +122,34 @@ final class Ui {
 		}
 	}
 
-	/**
-	 * Fläche hinter einer Anzeige, mit so wenigen Zeichenbefehlen wie möglich: Häufige Größen haben ein eigenes Bild und
-	 * brauchen nur einen, einzeilige Anzeigen drei. Nur der Rest wird aus neun Teilen gebaut.
-	 */
-	static void surface(Gfx gfx, int x, int y, int width, int height, int argb) {
-		String whole = height == 19 && width == 19 ? HUD_KEY : height == 19 && width == 29 ? HUD_BUTTON : height == 12 && width == 61 ? HUD_BAR : null;
-
-		if (whole != null) {
-			gfx.part(whole, x, y, width, height, 0F, 0F, width, height, width, height, argb);
-		} else if (height == HudModule.ROW && width > 8) {
-			gfx.part(HUD, x, y, 4, height, 0F, 0F, 4, height, 64, height, argb);
-			gfx.part(HUD, x + 4, y, width - 8, height, 4F, 0F, 56, height, 64, height, argb);
-			gfx.part(HUD, x + width - 4, y, 4, height, 60F, 0F, 4, height, 64, height, argb);
-		} else {
-			sprite(gfx, "hud", x, y, width, height, argb);
-		}
-	}
-
 	/** Ganzes Bild ohne feste Ränder. */
 	static void image(Gfx gfx, String path, int x, int y, int width, int height, int argb) {
 		gfx.part(path, x, y, width, height, 0F, 0F, width, height, width, height, faded(argb));
+	}
+
+	/**
+	 * Ausschnitt eines Bildes mit runden Ecken, ohne es zu verzerren. Die Rundung entsteht aus einzelnen halben Zeilen.
+	 */
+	static void picture(Gfx gfx, String path, int imageWidth, int imageHeight, int x, int y, int width, int height, float shade) {
+		int argb = faded(0xFFFFFFFF);
+		int wide = 2 * width, tall = 2 * height, round = 8, fine = 16;
+		// Rand weglassen, dort sind die eigenen runden Ecken des Bildes.
+		float step = Math.min((imageWidth - 24F) / wide, (imageHeight - 24F) / tall);
+		float left = (imageWidth - step * wide) / 2F, top = (imageHeight - step * tall) * 0.6F;
+		gfx.push(x, y, 0.5F);
+
+		for (int row = 0; row <= round; row++) {
+			int inset = row == round ? 0 : round - (int) Math.round(Math.sqrt(round * round - (round - row - 0.5) * (round - row - 0.5)));
+			int height1 = row == round ? tall - 2 * round : 1;
+
+			for (int line : row == round ? new int[] { round } : new int[] { row, tall - 1 - row }) {
+				gfx.part(path, inset, line, wide - 2 * inset, height1, (left + inset * step) * fine, (top + line * step) * fine, Math.round((wide - 2 * inset) * step * fine), Math.max(1, Math.round(height1 * step * fine)),
+						imageWidth * fine, imageHeight * fine, argb);
+				fill(gfx, inset, line, wide - 2 * inset, height1, alpha(0xFF080A10, shade));
+			}
+		}
+
+		gfx.pop();
 	}
 
 	static void left(Gfx gfx, String text, Type type, float x, float middle, int space, int argb) {

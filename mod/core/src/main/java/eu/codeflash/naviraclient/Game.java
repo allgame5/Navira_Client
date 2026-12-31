@@ -20,6 +20,8 @@ public interface Game {
 		public float health, maxHealth, distance, height;
 		public double x, y, z;
 		public boolean dead, player;
+		/** Textur der Haut für den Kopf, leer bei allen, die kein Spieler sind. */
+		public String skin = "";
 	}
 
 	// Text und Bild
@@ -61,6 +63,9 @@ public interface Game {
 	String worldName();
 
 	String dimension();
+
+	/** Name des Bioms in der Sprache des Spiels. */
+	String biome();
 
 	double x();
 

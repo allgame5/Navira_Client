@@ -31,6 +31,7 @@ public final class Client {
 	private static Runnable next;
 
 	/** Dauer des eigenen Zeichnens, für „.leistung“. */
+	private static long lastFrame;
 	private static long drawNanos;
 	private static long tickNanos;
 	private static int drawn;
@@ -245,9 +246,21 @@ public final class Client {
 		}
 	}
 
-	static void editHud() {
+	/** Anzeigen, die in Menü oder Editor Beispiele zeigten, bekommen wieder echte Werte. */
+	static void refreshDisplays() {
+		for (Module module : MODULES) {
+			if (module instanceof HudModule display) {
+				if (inWorld && module.on() && game.inWorld()) {
+					display.refresh();
+				}
+			}
+		}
+	}
+
+	/** {@code selected}: gleich ausgewählt, oder {@code null}. */
+	static void editHud(HudModule selected) {
 		if (game.inWorld()) {
-			game.show(new HudEditor());
+			game.show(new HudEditor(selected));
 		} else {
 			Notifications.show(Icon.MOVE, T.t("HUD bearbeiten", "Edit HUD"), T.t("Betritt zuerst eine Welt", "Join a world first"), Ui.YELLOW);
 		}
@@ -268,6 +281,8 @@ public final class Client {
 		int width = game.guiWidth();
 		int height = game.guiHeight();
 		Ui.fade = 1F;
+		HudModule.delta = Math.min(0.1F, (start - lastFrame) / 1.0E9F);
+		lastFrame = start;
 
 		for (Overlay overlay : overlays) {
 			overlay.overlay(gfx, width, height);
@@ -275,11 +290,7 @@ public final class Client {
 
 		if (HudEditor.open == null) {
 			for (HudModule module : hud) {
-				if (module.visible) {
-					gfx.push(module.left(width), module.top(height), module.zoom());
-					module.paint(gfx);
-					gfx.pop();
-				}
+				module.draw(gfx, width, height);
 			}
 		}
 
@@ -313,9 +324,21 @@ public final class Client {
 	/** Für den automatischen Test: eine Seite des Menüs oder den HUD-Editor öffnen. */
 	public static void testView(String page) {
 		if (page.equals("EDITOR")) {
-			editHud();
+			editHud((HudModule) module("coordinates"));
 		} else {
-			game.show(new Window(Window.Page.valueOf(page)));
+			Module module = module(page);
+			game.show(module != null ? new Window(module) : new Window(Window.Page.valueOf(page)));
+		}
+	}
+
+	/** Für den automatischen Test: jede Anzeige in einem anderen Stil. */
+	public static void testStyles() {
+		int index = 0;
+
+		for (Module module : MODULES) {
+			if (module instanceof HudModule display) {
+				display.style.index = index++ % Look.values().length;
+			}
 		}
 	}
 

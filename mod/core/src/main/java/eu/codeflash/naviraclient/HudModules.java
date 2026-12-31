@@ -35,7 +35,7 @@ final class HudModules {
 
 	private static final class Fps extends HudModule.Value {
 		Fps() {
-			super("fps", Category.HUD, Icon.GAUGE, true, 0, 0, 6, 6, "FPS", T.of("FPS-Anzeige", "FPS Counter"), T.of("Bilder pro Sekunde", "Frames per second"));
+			super("fps", Category.HUD, Icon.GAUGE, true, 0, 0, 6, 6, "FPS", true, T.of("FPS-Anzeige", "FPS Counter"), T.of("Bilder pro Sekunde", "Frames per second"));
 		}
 
 		@Override
@@ -47,6 +47,16 @@ final class HudModules {
 		String value() {
 			return String.valueOf(Client.game().fps());
 		}
+
+		@Override
+		float number() {
+			return Client.game().fps();
+		}
+
+		@Override
+		String example() {
+			return "240";
+		}
 	}
 
 	static final class Cps extends HudModule {
@@ -54,6 +64,7 @@ final class HudModules {
 		private final long[][] clicks = new long[2][SIZE];
 		private final int[] next = new int[2];
 		private final Setting.Choice shows = choice("show", "Tasten", "Buttons", "both", "Beide", "Both", "left", "Links", "Left", "right", "Rechts", "Right");
+		private final Setting.Toggle symbol = toggle("symbol", "Symbol", "Icon", true);
 		private Label text, unit;
 
 		Cps() {
@@ -89,27 +100,36 @@ final class HudModules {
 			String value = this.shows.is("left") ? String.valueOf(count(0)) : this.shows.is("right") ? String.valueOf(count(1)) : count(0) + " | " + count(1);
 			this.text = Label.update(this.text, value, Type.NORMAL);
 			this.unit = Label.update(this.unit, "CPS", Type.SMALL);
-			this.width = 2 * PAD + this.text.width + 3 + this.unit.width;
+			this.width = 2 * PAD + (this.symbol.on ? 11 : 0) + this.text.width + 3 + this.unit.width;
 		}
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
-			write(gfx, this.text, PAD, ROW / 2F, Ui.INK);
-			write(gfx, this.unit, PAD + (this.text == null ? 0 : this.text.width) + 3, ROW / 2F + 0.5F, Ui.MUTED);
+			if (this.text == null) {
+				return;
+			}
+
+			int x = PAD;
+
+			if (this.symbol.on) {
+				icon(gfx, this.icon, x - 1, 3, 8, accent());
+				x += 11;
+			}
+
+			write(gfx, this.text, x, ROW / 2F, Ui.INK);
+			write(gfx, this.unit, x + this.text.width + 3, ROW / 2F + 0.5F, Ui.MUTED);
 		}
 	}
 
 	private static final class Keystrokes extends HudModule {
 		private static final int KEY = 19;
 		private static final int GAP = 2;
-		private static final float SECONDS = 0.09F;
+		private static final float SECONDS = 0.08F;
 		private final Setting.Toggle mouse = toggle("mouse", "Maustasten", "Mouse buttons", true);
 		private final Setting.Toggle cps = toggle("cps", "CPS auf den Maustasten", "CPS on mouse buttons", false);
 		private final Setting.Toggle space = toggle("space", "Leertaste", "Space bar", true);
 		private final Setting.Toggle sneak = toggle("sneak", "Shift", "Shift", true);
 		private final float[] glow = new float[8];
-		private long before;
 		private Label left, right;
 
 		Keystrokes() {
@@ -126,9 +146,7 @@ final class HudModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			long now = System.nanoTime();
-			float step = Math.min(1F, (now - this.before) / 1.0E9F / SECONDS);
-			this.before = now;
+			float step = Config.animations ? Math.min(1F, delta / SECONDS) : 1F;
 
 			for (int i = 0; i < this.glow.length; i++) {
 				this.glow[i] = Ease.clamp(this.glow[i] + (Client.game().held(i) ? step : -step));
@@ -150,7 +168,6 @@ final class HudModules {
 
 			if (this.space.on) {
 				button(gfx, Game.JUMP, 0, y, this.width, 12, null);
-				Ui.fill(gfx, this.width / 2 - 9, y + 6, 18, 1, Ui.INK);
 				y += 12 + GAP;
 			}
 
@@ -160,15 +177,36 @@ final class HudModules {
 		}
 
 		private void button(Gfx gfx, int action, int x, int y, int width, int height, Label label) {
-			box(gfx, x, y, width, height);
+			float glow = Ease.smooth(this.glow[action]);
+			// Gedrückte Tasten geben ein wenig nach.
+			float zoom = 1F - 0.07F * glow;
+			gfx.push(x + width * (1F - zoom) / 2F, y + height * (1F - zoom) / 2F, zoom);
+			box(gfx, 0, 0, width, height);
 
-			if (this.glow[action] > 0F) {
-				Ui.sprite(gfx, "primary", x, y, width, height, Ui.alpha(Theme.current().accent, this.glow[action]));
+			if (glow > 0F) {
+				pressed(gfx, 0, 0, width, height, glow);
 			}
 
 			if (label != null) {
-				write(gfx, label, x + (width - label.width) / 2F, y + height / 2F, Ui.INK);
+				float left = (width - label.width) / 2F;
+
+				if (glow < 1F) {
+					write(gfx, label, left, height / 2F, Ui.INK);
+				}
+
+				if (glow > 0F) {
+					label.left(gfx, left, height / 2F, Ui.alpha(look() == Look.GRADIENT || look() == Look.MINIMAL ? 0xFF10141E : Ui.WHITE, glow), false);
+				}
+			} else {
+				Ui.fill(gfx, width / 2 - 9, height / 2, 18, 1, glow > 0.5F ? Ui.WHITE : ink(Ui.INK));
 			}
+
+			gfx.pop();
+		}
+
+		@Override
+		boolean boxed() {
+			return false;
 		}
 	}
 
@@ -233,6 +271,10 @@ final class HudModules {
 
 			this.visible = count > 0;
 
+			if (count == 0) {
+				return;
+			}
+
 			if (this.layout.is("row")) {
 				this.width = count * 18 + 6;
 				this.height = widest > 0 ? 30 : 22;
@@ -246,7 +288,6 @@ final class HudModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 			int place = 0;
 
 			for (int i = 0; i < this.slots.length; i++) {
@@ -304,6 +345,9 @@ final class HudModules {
 		private final Label[] names = new Label[MAX];
 		private final Label[] times = new Label[MAX];
 		private final String[] paths = new String[MAX];
+		/** Längste gesehene Dauer je Effekt, damit der Balken weiß, wo voll ist. */
+		private final java.util.Map<String, Integer> longest = new java.util.HashMap<>();
+		private final float[] parts = new float[MAX];
 		private int count;
 
 		Potions() {
@@ -332,16 +376,26 @@ final class HudModules {
 
 		@Override
 		void refresh() {
-			this.count = Client.game().effects(this.effects);
-			layout();
+			int found = Client.game().effects(this.effects);
+			this.visible = found > 0;
+
+			if (found > 0) {
+				this.count = found;
+				layout();
+			} else {
+				this.longest.clear();
+			}
 		}
 
 		@Override
 		void sample() {
 			refresh();
 
-			if (this.count == 0) {
+			if (!this.visible) {
+				this.visible = true;
 				this.count = 2;
+				this.longest.put("minecraft:speed", 1800);
+				this.longest.put("minecraft:strength", 1800);
 				example(0, "minecraft:speed", T.t("Schnelligkeit", "Speed"), 2, 1640, 0xFF33EBFF);
 				example(1, "minecraft:strength", T.t("Stärke", "Strength"), 1, 820, 0xFFFFC700);
 				layout();
@@ -370,11 +424,12 @@ final class HudModules {
 					this.paths[i] = path;
 				}
 
-				widest = Math.max(widest, Math.max(this.names[i].width, this.times[i].width));
+				int most = this.longest.merge(effect.id, effect.ticks, Math::max);
+				this.parts[i] = effect.ticks < 0 || most <= 0 ? 1F : (float) effect.ticks / most;
+				widest = Math.max(widest, this.names[i].width + this.times[i].width + 8);
 			}
 
-			this.visible = this.count > 0;
-			this.width = widest + (this.icons.on ? 28 : 14);
+			this.width = Math.max(76, widest + (this.icons.on ? 30 : 16));
 			this.height = this.count * LINE + 4;
 		}
 
@@ -389,7 +444,6 @@ final class HudModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 			int text = this.icons.on ? 23 : 9;
 
 			for (int i = 0; i < this.count; i++) {
@@ -401,8 +455,10 @@ final class HudModules {
 					Ui.fill(gfx, 5, y + 3, 1, LINE - 6, this.effects[i].color);
 				}
 
-				write(gfx, this.names[i], text, y + 5.5F, Ui.INK);
-				write(gfx, this.times[i], text, y + 13F, this.effects[i].ticks >= 0 && this.effects[i].ticks < 200 ? Ui.DANGER : Ui.MUTED);
+				boolean ending = this.effects[i].ticks >= 0 && this.effects[i].ticks < 200;
+				write(gfx, this.names[i], text, y + 6.5F, Ui.INK);
+				write(gfx, this.times[i], this.width - 6 - this.times[i].width, y + 6.5F, ending ? Ui.DANGER : Ui.MUTED);
+				bar(gfx, text, y + 13, this.width - 6 - text, 2, this.parts[i], 0F, ending ? Ui.DANGER : this.effects[i].color);
 			}
 		}
 	}
@@ -410,9 +466,11 @@ final class HudModules {
 	private static final class Coordinates extends HudModule {
 		private final Setting.Choice layout = choice("layout", "Anordnung", "Layout", "column", "Untereinander", "Vertical", "row", "Nebeneinander", "Horizontal");
 		private final Setting.Toggle nether = toggle("nether", "Nether-Koordinaten", "Nether coordinates", false);
+		private final Setting.Toggle facing = toggle("facing", "Blickrichtung", "Facing", true);
+		private final Setting.Toggle biome = toggle("biome", "Biom", "Biome", false);
 		private static final String[] AXES = { "X", "Y", "Z" };
 		private final Label[] values = new Label[3];
-		private Label other;
+		private Label other, place, view;
 
 		Coordinates() {
 			super("coordinates", Category.HUD, Icon.PIN, true, 0, 0, 6, 38, T.of("Koordinaten", "Coordinates"), T.of("Deine Position als XYZ", "Your position as XYZ"));
@@ -434,6 +492,19 @@ final class HudModules {
 
 			this.width = row ? sum : 2 * PAD + 9 + widest;
 			this.height = row ? ROW : 36;
+			this.view = this.facing.on ? Label.update(this.view, Direction.name(Math.round(Direction.angle(game.yaw()) / 45F) % 8), row ? Type.NORMAL : Type.HEAD) : null;
+
+			if (this.view != null) {
+				this.width += this.view.width + (row ? 2 : 12);
+			}
+
+			if (this.biome.on) {
+				this.place = Label.update(this.place, game.biome(), Type.SMALL);
+				this.width = Math.max(this.width, 2 * PAD + this.place.width);
+				this.height += 10;
+			} else {
+				this.place = null;
+			}
 
 			if (this.nether.on && !game.dimension().endsWith("the_end")) {
 				boolean inNether = game.dimension().endsWith("the_nether");
@@ -449,24 +520,34 @@ final class HudModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 			boolean row = this.layout.is("row");
 			int x = PAD;
 
 			for (int i = 0; i < 3 && this.values[i] != null; i++) {
 				float middle = row ? ROW / 2F : 7.5F + i * 10.5F;
-				write(gfx, Label.of(AXES[i], Type.NORMAL), x, middle, Theme.current().bright);
+				write(gfx, Label.of(AXES[i], Type.NORMAL), x, middle, accent());
 				write(gfx, this.values[i], x + 9, middle, Ui.INK);
 				x += row ? 9 + this.values[i].width + 5 : 0;
 			}
 
-			write(gfx, this.other, PAD, this.height - 6.5F, Ui.MUTED);
+			if (this.view != null) {
+				write(gfx, this.view, this.width - PAD - this.view.width, row ? ROW / 2F : 18F, accent());
+			}
+
+			float below = this.height - 6.5F;
+
+			if (this.other != null) {
+				write(gfx, this.other, PAD, below, Ui.MUTED);
+				below -= 10F;
+			}
+
+			write(gfx, this.place, PAD, below, Ui.MUTED);
 		}
 	}
 
 	private static final class Ping extends HudModule.Value {
 		Ping() {
-			super("ping", Category.HUD, Icon.WIFI, true, 2, 0, -6, 6, "ms", T.same("Ping"), T.of("Verzögerung zum Server", "Delay to the server"));
+			super("ping", Category.HUD, Icon.WIFI, true, 2, 0, -6, 6, "ms", true, T.same("Ping"), T.of("Verzögerung zum Server", "Delay to the server"));
 		}
 
 		@Override
@@ -481,8 +562,20 @@ final class HudModules {
 		}
 
 		@Override
+		float number() {
+			return Math.max(0, Client.game().ping());
+		}
+
+		@Override
 		String example() {
 			return "24";
+		}
+
+		/** Das Symbol zeigt auf einen Blick, wie gut die Verbindung ist. */
+		@Override
+		int symbolTint() {
+			int ping = Client.game().ping();
+			return ping < 100 ? Ui.GREEN : ping < 200 ? Ui.YELLOW : Ui.DANGER;
 		}
 
 		@Override
@@ -497,9 +590,10 @@ final class HudModules {
 		private final double[] steps = new double[SPAN];
 		private double beforeX, beforeZ;
 		private int next;
+		private float now;
 
 		Speed() {
-			super("speed", Category.HUD, Icon.ZAP, false, 2, 0, -6, 70, "", T.of("Geschwindigkeit", "Speed Display"), T.of("Blöcke pro Sekunde", "Blocks per second"));
+			super("speed", Category.HUD, Icon.ZAP, false, 2, 0, -6, 70, "", true, T.of("Geschwindigkeit", "Speed Display"), T.of("Blöcke pro Sekunde", "Blocks per second"));
 		}
 
 		@Override
@@ -526,7 +620,13 @@ final class HudModules {
 				sum += step;
 			}
 
-			return decimal(sum * 20.0 / SPAN, 1);
+			this.now = (float) (sum * 20.0 / SPAN);
+			return decimal(this.now, 1);
+		}
+
+		@Override
+		float number() {
+			return this.now;
 		}
 	}
 
@@ -535,7 +635,7 @@ final class HudModules {
 		private final Setting.Choice hours = choice("format", "Format", "Format", "24", "24 Stunden", "24 hours", "12", "12 Stunden", "12 hours");
 
 		Clock() {
-			super("clock", Category.HUD, Icon.CLOCK, false, 2, 0, -6, 22, "", T.of("Uhrzeit", "Clock"), T.of("Die echte Uhrzeit", "The real time"));
+			super("clock", Category.HUD, Icon.CLOCK, false, 2, 0, -6, 22, "", false, T.of("Uhrzeit", "Clock"), T.of("Die echte Uhrzeit", "The real time"));
 		}
 
 		@Override
@@ -597,7 +697,6 @@ final class HudModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 
 			if (!this.style.is("strip")) {
 				write(gfx, this.text, PAD, ROW / 2F, Ui.INK);
@@ -619,13 +718,29 @@ final class HudModules {
 
 				if (mark % 3 == 0) {
 					Label label = Label.of(name(mark / 3), mark % 6 == 0 ? Type.NORMAL : Type.SMALL);
-					write(gfx, label, x - label.width / 2F, 8F, Ui.alpha(mark == 12 ? Theme.current().bright : mark % 6 == 0 ? Ui.INK : Ui.MUTED, near));
+					write(gfx, label, x - label.width / 2F, 8F, Ui.alpha(mark == 12 ? accent() : mark % 6 == 0 ? Ui.INK : Ui.MUTED, near));
 				} else {
-					Ui.fill(gfx, Math.round(x), 6, 1, 4, Ui.alpha(Ui.OFF, near));
+					Ui.fill(gfx, Math.round(x), 6, 1, 4, ink(Ui.alpha(Ui.OFF, near)));
 				}
 			}
 
-			Ui.fill(gfx, this.width / 2, 13, 1, 2, Theme.current().bright);
+			String dimension = Client.game().dimension();
+
+			// Wegpunkte als farbige Punkte in ihrer Richtung.
+			for (int i = 0; i < Waypoints.ALL.size(); i++) {
+				Waypoints.Waypoint point = Waypoints.ALL.get(i);
+
+				if (point.shown && point.dimension.equals(dimension)) {
+					float away = angle((float) Math.toDegrees(Math.atan2(Client.game().x() - point.x - 0.5, point.z + 0.5 - Client.game().z()))) - yaw;
+					away -= Math.round(away / 360F) * 360F;
+
+					if (Math.abs(away) <= SPAN - 6) {
+						Ui.image(gfx, "textures/gui/dot.png", Math.round(this.width / 2F + away * (this.width / 2F - 6F) / SPAN) - 1, 1, 3, 3, point.argb);
+					}
+				}
+			}
+
+			Ui.fill(gfx, this.width / 2, 13, 1, 2, ink(accent()));
 
 			if (this.text != null) {
 				write(gfx, this.text, this.width / 2F - this.text.width / 2F + 0.5F, 18.5F, Ui.MUTED);
@@ -636,8 +751,10 @@ final class HudModules {
 	private static final class Memory extends HudModule.Value {
 		private final Setting.Choice format = choice("format", "Anzeige", "Display", "size", "Verbrauch", "Usage", "percent", "Prozent", "Percent");
 
+		private float part;
+
 		Memory() {
-			super("memory", Category.HUD, Icon.CPU, false, 2, 0, -6, 38, "RAM", T.of("Arbeitsspeicher", "Memory HUD"), T.of("RAM-Verbrauch von Minecraft", "RAM used by Minecraft"));
+			super("memory", Category.HUD, Icon.CPU, false, 2, 0, -6, 38, "RAM", true, T.of("Arbeitsspeicher", "Memory HUD"), T.of("RAM-Verbrauch von Minecraft", "RAM used by Minecraft"));
 		}
 
 		@Override
@@ -649,12 +766,23 @@ final class HudModules {
 		String value() {
 			Runtime runtime = Runtime.getRuntime();
 			long used = runtime.totalMemory() - runtime.freeMemory();
+			this.part = (float) used / runtime.maxMemory();
 
 			if (this.format.is("percent")) {
 				return used * 100L / runtime.maxMemory() + " %";
 			}
 
 			return decimal(used / 1073741824.0, 1) + " / " + decimal(runtime.maxMemory() / 1073741824.0, 1) + " GB";
+		}
+
+		@Override
+		float number() {
+			return this.part;
+		}
+
+		@Override
+		float progress() {
+			return this.part;
 		}
 	}
 }

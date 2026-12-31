@@ -28,7 +28,7 @@ final class Commands {
 			case "theme", "design" -> theme(rest);
 			case "wp", "waypoint" -> waypoint(words);
 			case "config" -> config(rest);
-			case "hud" -> Client.next(Client::editHud);
+			case "hud" -> Client.next(() -> Client.editHud(null));
 			case "menu" -> Client.next(Client::openMenu);
 			case "perf", "leistung" -> {
 				double[] measured = Client.measure();

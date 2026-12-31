@@ -129,4 +129,10 @@ public abstract class Module {
 		this.settings.add(setting);
 		return setting;
 	}
+
+	/** Hat in den Einstellungen eine eigene Vorschau. */
+	boolean previews;
+
+	void preview(Gfx gfx, float x, float y) {
+	}
 }

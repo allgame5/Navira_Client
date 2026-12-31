@@ -66,6 +66,7 @@ ICONS = {
     "PALETTE": P("M12 3a9 9 0 0 0 0 18c1.500 0 2-1 2-2 0-1.500-1-1.500-1-2.700s1-1.800 2-1.800h2.500A3.500 3.500 0 0 0 21 11c0-4.500-4-8-9-8z") + F(7.5, 11.5, 1.2) + F(10, 7.5, 1.2) + F(15, 7.5, 1.2),
     "USER": C(12, 8, 4) + P("M4.500 20.500c.500-4 3.500-6 7.500-6s7 2 7.500 6"),
     "BACK": P("M15 5l-7 7 7 7"),
+    "NEXT": P("M9 5l7 7-7 7"),
     "PLUS": P("M12 5v14M5 12h14"),
     "TRASH": P("M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6"),
     "COPY": R(9, 9, 12, 12) + P("M5 15H4.500A1.500 1.500 0 0 1 3 13.500v-9A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5"),
@@ -101,6 +102,7 @@ def white(image):
 
 def save(image, name, blur=True):
     path = assets / f"{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, optimize=True)
     if blur:
         path.with_name(path.name + ".mcmeta").write_text(BLUR)
@@ -123,10 +125,74 @@ def surface(width, height, radius, fill, opacity, line):
 
 
 save(surface(64, 14, 3, "#0D1119", 0.86, 0.10), "gui/ui/hud")
-for name, width, height in (("key", 19, 19), ("button", 29, 19), ("bar", 61, 12)):
-    save(surface(width, height, 3, "#0D1119", 0.86, 0.10), f"gui/ui/hud_{name}")
 save(surface(128, 64, 6, "#0E121B", 0.965, 0.11), "gui/ui/window")
 save(white(svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.500" fill="#fff"/></svg>', 64, 64)), "gui/dot")
+
+# ---------------------------------------------------------------- Die zehn Stile der Anzeigen (Look.java)
+# Je Stil ein Bild mit drei Ebenen untereinander: Fläche in festen Farben, Akzent zum Einfärben, volle Form für gedrückte
+# Tasten. In jeder Ebene liegen dieselben fünf Größen, rundum mit Platz für Leuchten und Schatten.
+MARGIN, SHEET_W, LAYER_H, FACTOR = 4, 128, 70, 6
+CELLS = [(0, 0, 48, 14), (56, 0, 61, 12), (0, 22, 40, 40), (48, 22, 19, 19), (75, 22, 29, 19)]
+DARK = "#0D1119"
+
+
+def rect(w, h, r, extra, inset=0.0):
+    r = min(r, h / 2, w / 2)
+    return f'<rect x="{inset}" y="{inset}" width="{w - 2 * inset}" height="{h - 2 * inset}" rx="{max(0, r - inset)}" {extra}/>'
+
+
+def cut(w, h, c, extra, i=0.0):
+    """Zwei Ecken schräg abgeschnitten, oben links und unten rechts."""
+    return f'<path d="M{c + i * .6} {i}H{w - i}V{h - c - i * .6}L{w - c - i * .6} {h - i}H{i}V{c + i * .6}z" {extra}/>'
+
+
+def dark(w, h, r, opacity=.88, line=.10):
+    return rect(w, h, r, f'fill="{DARK}" fill-opacity="{opacity}"') + rect(w, h, r, f'fill="none" stroke="#fff" stroke-opacity="{line}" stroke-width=".5"', .25)
+
+
+LOOKS = {
+    "navira": (lambda w, h: dark(w, h, 3), None, lambda w, h: rect(w, h, 3, 'fill="#fff"')),
+    "glass": (lambda w, h: rect(w, h, 4, 'fill="url(#glas)"') + rect(w, h, 4, 'fill="none" stroke="url(#kante)" stroke-width=".6"', .3), None,
+              lambda w, h: rect(w, h, 4, 'fill="#fff"')),
+    "stripe": (lambda w, h: dark(w, h, 2.2), lambda w, h: f'<rect x="2" y="2.500" width="1.800" height="{h - 5}" rx=".9" fill="#fff"/>',
+               lambda w, h: rect(w, h, 2.2, 'fill="#fff"')),
+    "neon": (lambda w, h: rect(w, h, 3.5, 'fill="#06080E" fill-opacity=".82"'),
+             lambda w, h: rect(w, h, 3.5, 'fill="#fff" fill-opacity=".07"') + rect(w, h, 3.5, 'fill="none" stroke="#fff" stroke-width="1.700" filter="url(#glut)"', .4)
+             + rect(w, h, 3.5, 'fill="none" stroke="#fff" stroke-width=".8"', .4), lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+    "gradient": (lambda w, h: rect(w, h, 3.5, 'fill="#000" fill-opacity=".45" filter="url(#schatten)"'), lambda w, h: rect(w, h, 3.5, 'fill="url(#verlauf)"'),
+                 lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+    "outline": (lambda w, h: rect(w, h, 3, 'fill="#05070B" fill-opacity=".24"'), lambda w, h: rect(w, h, 3, 'fill="none" stroke="#fff" stroke-width=".9"', .45),
+                lambda w, h: rect(w, h, 3, 'fill="#fff"')),
+    "pill": (lambda w, h: dark(w, h, 7, .9, .06), lambda w, h: rect(w, h, 7, 'fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".7"', .35),
+             lambda w, h: rect(w, h, 7, 'fill="#fff"')),
+    "minimal": (None, lambda w, h: f'<rect x="3" y="{h - 1.5}" width="{w - 6}" height="1.100" rx=".5" fill="url(#aus)"/>', lambda w, h: rect(w, h, 2, 'fill="#fff" fill-opacity=".85"')),
+    "cyber": (lambda w, h: cut(w, h, 4, 'fill="#080B12" fill-opacity=".9"') + cut(w, h, 4, 'fill="none" stroke="#fff" stroke-opacity=".10" stroke-width=".5"', .25),
+              lambda w, h: f'<path d="M.5 7V4.300L4.300 .5H8M{w - .5} {h - 7}V{h - 4.3}L{w - 4.3} {h - .5}H{w - 8}" fill="none" stroke="#fff" stroke-width="1"/>'
+                           f'<path d="M{w - 4} .5H{w - .5}V4M4 {h - .5}H.5V{h - 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>', lambda w, h: cut(w, h, 4, 'fill="#fff"')),
+    "light": (lambda w, h: rect(w, h, 3.5, 'fill="#000" fill-opacity=".5" filter="url(#schatten)"') + rect(w, h, 3.5, 'fill="#F5F7FC" fill-opacity=".96"')
+              + rect(w, h, 3.5, 'fill="none" stroke="#fff" stroke-width=".5"', .25), None, lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+}
+DEFS = """<defs>
+<linearGradient id="glas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity=".11"/></linearGradient>
+<linearGradient id="kante" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
+<linearGradient id="verlauf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8E8E9C"/></linearGradient>
+<linearGradient id="aus" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+<filter id="glut" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.300"/></filter>
+<filter id="schatten" x="-50%" y="-50%" width="200%" height="200%"><feOffset dy=".7"/><feGaussianBlur stdDeviation="1.100"/></filter>
+</defs>"""
+for name, layers in LOOKS.items():
+    parts = []
+    for layer, draw in enumerate(layers):
+        for x, y, w, h in CELLS if draw else []:
+            parts.append(f'<g transform="translate({x + MARGIN} {y + MARGIN + layer * LAYER_H})">{draw(w, h)}</g>')
+    image = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {SHEET_W} {3 * LAYER_H}">{DEFS}{"".join(parts)}</svg>', SHEET_W * FACTOR, 3 * LAYER_H * FACTOR)
+    # Akzent und Form werden eingefärbt; durchsichtige Bildpunkte brauchen dort Weiß, sonst werden die Kanten dunkel.
+    pixels = image.load()
+    for py in range(LAYER_H * FACTOR, image.height):
+        for px in range(image.width):
+            if pixels[px, py][3] == 0:
+                pixels[px, py] = (255, 255, 255, 0)
+    save(image, f"gui/look/{name}")
 
 # Weicher Rand für die Schadensfarbe: außen deckend, zur Mitte durchsichtig.
 edge = Image.new("RGBA", (160, 90))

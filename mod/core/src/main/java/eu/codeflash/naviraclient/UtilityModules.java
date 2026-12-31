@@ -333,7 +333,10 @@ final class UtilityModules {
 
 			this.warned = found;
 			this.visible = found != 0;
-			show(low.toString());
+
+			if (this.visible) {
+				show(low.toString());
+			}
 		}
 
 		private void show(String value) {
@@ -353,8 +356,7 @@ final class UtilityModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
-			Icon.ALERT.paint(gfx, 6, 2, 10, Ui.YELLOW);
+			icon(gfx, Icon.ALERT, 6, 2, 10, Ui.YELLOW);
 			write(gfx, this.text, 20F, ROW / 2F, Ui.INK);
 		}
 	}
@@ -503,13 +505,17 @@ final class UtilityModules {
 			}
 
 			this.visible = this.count > 0;
+
+			if (!this.visible) {
+				return;
+			}
+
 			this.width = 28 + widest;
 			this.height = 18 * this.count + 4;
 		}
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 
 			for (int i = 0; i < this.count; i++) {
 				gfx.item(this.items[i], 4, 3 + 18 * i);

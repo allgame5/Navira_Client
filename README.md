@@ -15,6 +15,7 @@ Fabric-Mod mit HUD, PvP-Anzeigen, Optik und Werkzeugen im Stil des [Navira Launc
 | PvP | Trefferfarbe, Combo-Zähler, Schadensanzeige, Fadenkreuz, Reichweite, Angriffs-Abklingzeit, Trefferklang, Ziel-Anzeige, Kill-Zähler, Pfeilzähler |
 | Optik | Fullbright, Namensschilder, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel |
 | Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler |
+| Aussehen | Zehn Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
 | Client | Menü mit Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
 
 Design und Einstellungen gelten über NaviraCORE in jeder Instanz.
@@ -22,7 +23,8 @@ Design und Einstellungen gelten über NaviraCORE in jeder Instanz.
 ## Bedienung
 
 - **Menü:** Schalter an der Karte oder Rechtsklick schaltet um, ein Klick auf die Karte öffnet die Einstellungen. Einfach lostippen sucht.
-- **HUD-Editor:** ziehen verschiebt, das Mausrad ändert die Größe, Pfeiltasten verschieben fein, Rechtsklick setzt zurück.
+- **HUD-Editor:** ziehen verschiebt, die vier Ecken oder das Mausrad ändern die Größe. Ein Klick zeigt eine Leiste mit Stil, Größe, Einstellungen, Zurücksetzen und Ausschalten. Rechtsklick öffnet die Einstellungen, `Tab` wechselt den Stil, `Entf` schaltet aus, Pfeiltasten verschieben fein.
+- **Stil für alle:** Seite „Design“ im Menü.
 - **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, linke Alt-Taste Freelook (nur wenn eingeschaltet).
 
 Befehle im Chat gehen nie an den Server:
@@ -54,7 +56,7 @@ Jeder Push auf `main` startet **Actions → Mod bauen**: alle Versionen bauen, i
 - `mod/core` – alles, was ohne Minecraft auskommt: Funktionen, Menü, Einstellungen
 - `mod/adapter` – die Verbindung zu Minecraft. Unterschiede stehen als `//#if MC >= 260000` im Code
 - `mod/versions.json` – Liste der gebauten Versionen
-- `tools/icons.py` – zeichnet Symbole, Flächen und Flügel
+- `tools/icons.py` – zeichnet Symbole, Flächen, die zehn Stile und Flügel
 - `tools/vorschau` – zeichnet Menü und HUD ohne Minecraft in Bilddateien
 - **Actions → Namen nachsehen** listet auf, wie Klassen und Methoden in jeder Version heißen, für neue Minecraft-Versionen
 

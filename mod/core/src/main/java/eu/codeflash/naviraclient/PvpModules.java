@@ -56,12 +56,17 @@ final class PvpModules {
 		private final Setting.Toggle always = toggle("always", "Auch bei 0 zeigen", "Show at 0", false);
 
 		Combo() {
-			super("combo", Category.PVP, Icon.FLAME, false, 1, 1, 0, 24, "", T.of("Combo-Zähler", "Combo Counter"), T.of("Treffer in Folge, bis du selbst getroffen wirst", "Hits in a row until you get hit"));
+			super("combo", Category.PVP, Icon.FLAME, false, 1, 1, 0, 24, "", false, T.of("Combo-Zähler", "Combo Counter"), T.of("Treffer in Folge, bis du selbst getroffen wirst", "Hits in a row until you get hit"));
 		}
 
 		@Override
 		String unit() {
 			return "Combo";
+		}
+
+		@Override
+		public void hit(Game.Target target) {
+			bump();
 		}
 
 		@Override
@@ -81,7 +86,7 @@ final class PvpModules {
 
 		@Override
 		int tint() {
-			return Combat.combo >= 3 ? Theme.current().bright : Ui.INK;
+			return Combat.combo >= 3 ? accent() : Ui.INK;
 		}
 	}
 
@@ -132,7 +137,8 @@ final class PvpModules {
 				left++;
 
 				if (this.projector.project(this.places[i][0], this.places[i][1] + age * 0.7, this.places[i][2])) {
-					float zoom = this.size.number / 100F;
+					float jump = Ease.clamp(age * SECONDS / 0.18F);
+					float zoom = this.size.number / 100F * (Config.animations ? 1.5F - 0.5F * Ease.out(jump) : 1F);
 					gfx.push(this.projector.x - this.texts[i].width * zoom / 2F, this.projector.y, zoom);
 					this.texts[i].left(gfx, 0F, 0F, Ui.alpha(this.color.argb(), 1F - Ease.smooth(age * 2F - 1F)), true);
 					gfx.pop();
@@ -158,6 +164,7 @@ final class PvpModules {
 
 		Crosshair() {
 			super("crosshair", Category.PVP, Icon.CROSSHAIR, false, "", T.of("Fadenkreuz", "Crosshair Customizer"), T.of("Form, Größe und Farbe selbst bestimmen", "Choose shape, size and color"));
+			this.previews = true;
 		}
 
 		@Override
@@ -184,6 +191,20 @@ final class PvpModules {
 		public void overlay(Gfx gfx, int width, int height) {
 			if (Client.game().crosshair()) {
 				paint(gfx, width / 2F, height / 2F, this.aiming);
+			}
+		}
+
+		@Override
+		void preview(Gfx gfx, float x, float y) {
+			// Links normal, rechts beim Zielen auf einen Gegner.
+			gfx.push(this.react.on ? x - 60F : x, y, 2F);
+			paint(gfx, 0F, 0F, false);
+			gfx.pop();
+
+			if (this.react.on) {
+				gfx.push(x + 60F, y, 2F);
+				paint(gfx, 0F, 0F, true);
+				gfx.pop();
 			}
 		}
 
@@ -236,7 +257,7 @@ final class PvpModules {
 		private final Setting.Toggle range = toggle("range", "Sonst mögliche Reichweite zeigen", "Otherwise show possible range", false);
 
 		Reach() {
-			super("reach", Category.PVP, Icon.RULER, false, 1, 1, 0, 40, "", T.of("Reichweite", "Reach Display"), T.of("Entfernung deines letzten Schlags", "Distance of your last hit"));
+			super("reach", Category.PVP, Icon.RULER, false, 1, 1, 0, 40, "", false, T.of("Reichweite", "Reach Display"), T.of("Entfernung deines letzten Schlags", "Distance of your last hit"));
 		}
 
 		@Override
@@ -287,7 +308,12 @@ final class PvpModules {
 		void paint(Gfx gfx) {
 			float part = Ease.clamp(Client.game().attackCooldown());
 			Ui.fill(gfx, 0, 0, this.width, this.height, 0xA00B0E14);
-			Ui.fill(gfx, 1, 1, Math.round((this.width - 2) * part), this.height - 2, part >= 1F ? Ui.GREEN : Theme.current().bright);
+			Ui.fill(gfx, 1, 1, Math.round((this.width - 2) * part), this.height - 2, part >= 1F ? Ui.GREEN : accent());
+		}
+
+		@Override
+		boolean boxed() {
+			return false;
 		}
 	}
 
@@ -319,16 +345,20 @@ final class PvpModules {
 
 	private static final class TargetHud extends HudModule {
 		private static final int KEEP_TICKS = 30;
+		private static final int FACE = 24;
 		private final Setting.Toggle players = toggle("players", "Nur Spieler", "Players only", false);
+		private final Setting.Toggle face = toggle("face", "Kopf zeigen", "Show head", true);
 		private final Setting.Toggle details = toggle("details", "Entfernung und Rüstung", "Distance and armor", true);
+		private final Setting.Toggle compare = toggle("compare", "Vergleich mit deinem Leben", "Compare with your health", true);
 		private final Game.Target target = new Game.Target();
-		private Label name, health, more;
+		private Label name, health, more, lead;
 		private int keep;
-		private float part;
-		private float shown;
+		private int seen = -1;
+		private float part, shown, trail;
+		private float ahead;
 
 		TargetHud() {
-			super("target", Category.PVP, Icon.TARGET, false, 1, 1, 92, 30, T.of("Ziel-Anzeige", "Target HUD"), T.of("Name, Leben und Rüstung des Gegners", "Name, health and armor of the opponent"));
+			super("target", Category.PVP, Icon.TARGET, false, 1, 1, 100, 34, T.of("Ziel-Anzeige", "Target HUD"), T.of("Kopf, Leben und Rüstung des Gegners", "Head, health and armor of the opponent"));
 		}
 
 		@Override
@@ -356,40 +386,74 @@ final class PvpModules {
 
 			if (!this.visible) {
 				this.visible = true;
+				this.target.id = -2;
 				this.target.name = "Navira";
 				this.target.health = 13F;
 				this.target.maxHealth = 20F;
 				this.target.distance = 2.6F;
 				this.target.armor = 15;
+				this.target.skin = "minecraft:textures/entity/player/wide/steve.png";
 				layout();
 			}
 		}
 
 		private void layout() {
 			this.part = Ease.clamp(this.target.health / Math.max(1F, this.target.maxHealth));
+
+			if (this.seen != this.target.id) {
+				// Neuer Gegner: Der Balken soll nicht vom vorigen herüberlaufen.
+				this.seen = this.target.id;
+				this.shown = this.trail = this.part;
+			}
+
 			this.name = Label.update(this.name, this.target.name, Type.NORMAL);
-			this.health = Label.update(this.health, HudModules.decimal(this.target.health, 1) + " / " + Math.round(this.target.maxHealth), Type.SMALL);
-			this.more = Label.update(this.more, HudModules.decimal(this.target.distance, 1) + " m  ·  " + this.target.armor + T.t(" Rüstung", " armor"), Type.SMALL);
-			this.width = Math.max(110, Math.min(200, this.name.width + this.health.width + 24));
-			this.height = this.details.on ? 34 : 24;
+			this.health = Label.update(this.health, HudModules.decimal(this.target.health, 1), Type.NORMAL);
+			this.more = Label.update(this.more, HudModules.decimal(this.target.distance, 1) + " m  ·  " + this.target.armor + T.t(" Rüstung", " armor"), Type.TINY);
+			this.ahead = Client.game().health() - this.target.health;
+			this.lead = Label.update(this.lead, (this.ahead > 0F ? "+" : "") + HudModules.decimal(this.ahead, 1), Type.TINY);
+			int start = start();
+			this.width = Math.max(118, Math.min(210, start + 14 + this.name.width + this.health.width + 14));
+			this.height = this.details.on ? 34 : 26;
+		}
+
+		private int start() {
+			return this.face.on ? FACE + 10 : 7;
 		}
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
-			this.shown += (this.part - this.shown) * (Config.animations ? 0.2F : 1F);
-			int color = Ui.health(this.part);
-
-			if (this.name != null) {
-				this.name.left(gfx, 7F, 8F, this.width - 20 - this.health.width, Ui.INK);
-				write(gfx, this.health, this.width - 7 - this.health.width, 8.5F, color);
+			if (this.name == null) {
+				return;
 			}
 
-			Ui.fill(gfx, 7, 16, this.width - 14, 3, 0x26FFFFFF);
-			Ui.fill(gfx, 7, 16, Math.round((this.width - 14) * this.shown), 3, color);
+			this.shown = follow(this.shown, this.part, 16F);
+			this.trail = this.trail < this.shown ? this.shown : follow(this.trail, this.shown, 3.5F);
+			int color = Ui.health(this.part);
+			int start = start();
+			int top = this.details.on ? 5 : 1;
+
+			if (this.face.on) {
+				if (this.target.skin.isEmpty()) {
+					Ui.fill(gfx, 5, top, FACE, FACE, look().track());
+					icon(gfx, Icon.TARGET, 11, top + 6, 12, accent());
+				} else {
+					// Gesicht und darüber die zweite Schicht mit Haaren oder Helm.
+					int tint = Ui.faded(this.target.hurtTime > 0 ? 0xFFFF9C9C : 0xFFFFFFFF);
+					gfx.part(this.target.skin, 5, top, FACE, FACE, 8F, 8F, 8, 8, 64, 64, tint);
+					gfx.part(this.target.skin, 5, top, FACE, FACE, 40F, 8F, 8, 8, 64, 64, tint);
+				}
+			}
+
+			this.name.left(gfx, start, 9F, this.width - start - this.health.width - 12, ink(Ui.INK));
+			write(gfx, this.health, this.width - 7 - this.health.width, 9F, color);
+			bar(gfx, start, 16, this.width - start - 7, 4, this.shown, this.trail, color);
 
 			if (this.details.on) {
-				write(gfx, this.more, 7F, 26F, Ui.MUTED);
+				write(gfx, this.more, start, 27F, Ui.MUTED);
+
+				if (this.compare.on) {
+					write(gfx, this.lead, this.width - 7 - this.lead.width, 27F, this.ahead > 0F ? Ui.GREEN : this.ahead < 0F ? Ui.DANGER : Ui.MUTED);
+				}
 			}
 		}
 	}
@@ -399,13 +463,14 @@ final class PvpModules {
 		private int count;
 
 		Kills() {
-			super("kills", Category.PVP, Icon.SKULL, false, 2, 0, -6, 54, "Kills", T.of("Kill-Zähler", "Kill Counter"), T.of("Besiegte Gegner seit dem Spielstart", "Defeated opponents since the game started"));
+			super("kills", Category.PVP, Icon.SKULL, false, 2, 0, -6, 54, "Kills", false, T.of("Kill-Zähler", "Kill Counter"), T.of("Besiegte Gegner seit dem Spielstart", "Defeated opponents since the game started"));
 		}
 
 		@Override
 		public void killed(Game.Target target) {
 			if (!this.players.on || target.player) {
 				this.count++;
+				bump();
 			}
 		}
 
@@ -444,7 +509,8 @@ final class PvpModules {
 
 		private void count() {
 			this.text = Label.update(this.text, String.valueOf(Client.game().countArrows()), Type.NORMAL);
-			this.width = 26 + this.text.width;
+			int amount = this.text.width;
+			this.width = 26 + amount;
 		}
 
 		@Override
@@ -455,7 +521,6 @@ final class PvpModules {
 
 		@Override
 		void paint(Gfx gfx) {
-			box(gfx, 0, 0, this.width, this.height);
 			gfx.item("minecraft:arrow", 3, 2);
 			write(gfx, this.text, 21F, 10F, this.text != null && this.text.plain.equals("0") ? Ui.DANGER : Ui.INK);
 		}

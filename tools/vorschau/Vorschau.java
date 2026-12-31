@@ -49,13 +49,32 @@ public final class Vorschau implements Game, Gfx {
 		Waypoints.ALL.get(1).x -= 30; Waypoints.ALL.get(1).z += 90;
 		for (int i = 0; i < 30; i++) { Combat.sinceReach = 0; Client.tick(); Combat.combo = 4; }
 		v.shot(out, "hud-alles", null);
-		v.shot(out, "editor", new HudEditor());
+		v.shot(out, "editor", new HudEditor((HudModule) Client.module("coordinates")));
 		HudEditor.open = null;
 		Client.testAll(false);
 		for (Window.Page page : Window.Page.values()) v.shot(out, "menu-" + page.name().toLowerCase(), new Window(page));
 		Window w = new Window(Window.Page.PVP);
 		v.frame(w); w.click(260, 185, 0);
 		v.shot(out, "menu-detail", w);
+		v.shot(out, "menu-fadenkreuz", new Window(Client.module("crosshair")));
+		v.shot(out, "menu-anzeige", new Window(Client.module("target")));
+		w = new Window(Client.module("coordinates")); v.frame(w); w.scroll(300, 200, -6.2F);
+		v.shot(out, "menu-galerie", w);
+		Client.testAll(true); Client.testStyles();
+		((HudModule) Client.module("keystrokes")).style.index = 3; ((HudModule) Client.module("potions")).style.index = 1;
+		for (int i = 0; i < 30; i++) { Combat.sinceReach = 0; Client.tick(); Combat.combo = 4; }
+		Client.MODULES.forEach(m -> { if (m instanceof HudModule h) h.sample(); });
+		Window.open = null;
+		v.shot(out, "hud-stile", null);
+		HudModule c = (HudModule) Client.module("coordinates");
+		HudEditor e = new HudEditor(c); v.frame(e);
+		int r = c.left(W) + c.shownWidth(), b = c.top(H) + c.shownHeight(), l = c.left(W), t = c.top(H);
+		e.click(r + 1, b + 1, 0); e.frame(v, l + c.fullWidth() * 2, t + 20); e.release();
+		System.out.println("Ecke unten rechts: " + c.scale + " % (soll 200), oben links " + (c.left(W) - l) + "/" + (c.top(H) - t) + " (soll 0/0)");
+		r = c.left(W) + c.shownWidth(); b = c.top(H) + c.shownHeight();
+		e.click(l - 2, t - 2, 0); e.frame(v, r - c.fullWidth() * 1.5F, b - 10); e.release();
+		System.out.println("Ecke oben links: " + c.scale + " % (soll 150), unten rechts " + (c.left(W) + c.shownWidth() - r) + "/" + (c.top(H) + c.shownHeight() - b) + " (soll 0/0)");
+		c.resetPlace(); HudEditor.open = null;
 		w = new Window(); v.frame(w); w.typed("zeit");
 		v.shot(out, "menu-suche", w);
 		Config.finish();
@@ -159,6 +178,7 @@ public final class Vorschau implements Game, Gfx {
 	@Override public String serverAddress() { return "play.example.net"; }
 	@Override public String worldName() { return ""; }
 	@Override public String dimension() { return "minecraft:overworld"; }
+	@Override public String biome() { return "Verschneite Ebene"; }
 	@Override public double x() { return 128.4; }
 	@Override public double y() { return 71; }
 	@Override public double z() { return -342.8; }

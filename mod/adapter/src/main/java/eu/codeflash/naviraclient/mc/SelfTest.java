@@ -23,7 +23,7 @@ import net.minecraft.world.entity.LivingEntity;
 final class SelfTest {
 	static final boolean WANTED = Boolean.getBoolean("naviraclient.selftest");
 	private static final Minecraft MC = Minecraft.getInstance();
-	private static final String[] PAGES = { "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR" };
+	private static final String[] PAGES = { "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR", "target", "coordinates" };
 
 	private static int step;
 	private static int wait;
@@ -272,13 +272,23 @@ final class SelfTest {
 			case 15 -> {
 				if (page < PAGES.length) {
 					Client.testView(PAGES[page]);
+
+					if (PAGES[page].equals("coordinates")) {
+						// Bis zur Auswahl der Stile.
+						McGame.screen().mouseScrolled(McGame.screen().width * 0.6, McGame.screen().height * 0.6, 0.0, -6.2);
+					}
+
 					step = 16;
 					wait = 30;
 				} else {
-					Client.testAll(false);
 					McGame.open(null);
-					step = 17;
-					wait = 40;
+					Client.testStyles();
+					wait = 30;
+					after = () -> picture("stile", () -> {
+						Client.testAll(false);
+						step = 17;
+						wait = 40;
+					});
 				}
 			}
 			case 16 -> {
