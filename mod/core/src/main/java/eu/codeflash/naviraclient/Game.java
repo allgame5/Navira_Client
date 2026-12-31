@@ -1,0 +1,158 @@
+package eu.codeflash.naviraclient;
+
+import java.nio.file.Path;
+
+/** Alles, was der Kern von Minecraft wissen oder auslösen will. Kommt ohne Minecraft-Klassen aus. */
+public interface Game {
+	int HEAD = 0, CHEST = 1, LEGS = 2, FEET = 3, MAIN_HAND = 4, OFF_HAND = 5;
+	int FORWARD = 0, LEFT = 1, BACK = 2, RIGHT = 3, JUMP = 4, SNEAK = 5, ATTACK = 6, USE = 7;
+
+	/** Ein Effekt für die Anzeige. */
+	final class Effect {
+		public String id = "", name = "";
+		public int level, ticks, color;
+	}
+
+	/** Ein Lebewesen, soweit der Client es kennt. Wird wiederverwendet, damit nichts neu angelegt werden muss. */
+	final class Target {
+		public int id, hurtTime, armor;
+		public String name = "";
+		public float health, maxHealth, distance, height;
+		public double x, y, z;
+		public boolean dead, player;
+	}
+
+	// Text und Bild
+	Object text(String text, Type type);
+
+	int width(Object text);
+
+	int guiWidth();
+
+	int guiHeight();
+
+	double guiScale();
+
+	/** Lädt ein Bild hoch und gibt den Namen für {@link Gfx#part} zurück. Nur aus dem Spiel-Thread. */
+	String upload(int[] argb, int width, int height);
+
+	void release(String texture);
+
+	// Zustand
+	boolean german();
+
+	boolean inWorld();
+
+	boolean screenOpen();
+
+	/** F1 oder F3: dann bleibt das HUD weg. */
+	boolean hudHidden();
+
+	int fps();
+
+	int ping();
+
+	String playerName();
+
+	/** Adresse des Servers, leer im Einzelspieler und im Menü. */
+	String serverAddress();
+
+	/** Name der Einzelspielerwelt, sonst leer. */
+	String worldName();
+
+	String dimension();
+
+	double x();
+
+	double y();
+
+	double z();
+
+	float yaw();
+
+	float pitch();
+
+	float health();
+
+	int hurtTime();
+
+	float attackCooldown();
+
+	double reach();
+
+	/** Ob Minecraft jetzt ein Fadenkreuz zeigen würde. */
+	boolean crosshair();
+
+	boolean held(int action);
+
+	// Gegenstände und Effekte
+	boolean hasItem(int slot);
+
+	int itemDamage(int slot);
+
+	int itemMaxDamage(int slot);
+
+	String itemId(int slot);
+
+	int countItem(String id);
+
+	int countArrows();
+
+	boolean itemExists(String id);
+
+	/** Füllt {@code out} und gibt die Anzahl zurück. */
+	int effects(Effect[] out);
+
+	// Andere Lebewesen
+	boolean aimedAt(Target out);
+
+	boolean entity(int id, Target out);
+
+	// Kamera des letzten Bildes
+	double cameraX();
+
+	double cameraY();
+
+	double cameraZ();
+
+	float cameraYaw();
+
+	float cameraPitch();
+
+	// Aktionen
+	void sound(String id, float volume, float pitch);
+
+	void sendChat(String message);
+
+	void sendCommand(String command);
+
+	/** Nachricht, die nur der Spieler selbst sieht. */
+	void tell(String message);
+
+	void show(View view);
+
+	void closeScreen();
+
+	void connect(String address);
+
+	/** Kamera hinter den Spieler ({@code true}) oder zurück zur vorigen Ansicht. */
+	void thirdPerson(boolean on);
+
+	// Tasten, benannt wie in der options.txt, etwa „key.keyboard.r“
+	String keyLabel(String key);
+
+	String keyConflict(String key);
+
+	/** Taste, die das Menü öffnet. Sie steht in den Tasteneinstellungen von Minecraft. */
+	String menuKey();
+
+	void setMenuKey(String key);
+
+	String clipboard();
+
+	void setClipboard(String text);
+
+	Path gameDir();
+
+	void openFile(Path file);
+}

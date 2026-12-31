@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Zeichnet alle Bilder der Mod, die nicht aus NaviraMENUS stammen: Symbole, Flächen, Rand und Flügel.
+
+Aufruf: tools/icons.py   (braucht Pillow und rsvg-convert)
+"""
+import io
+import math
+import re
+import subprocess
+from pathlib import Path
+
+from PIL import Image
+
+root = Path(__file__).resolve().parent.parent
+assets = root / "mod/core/src/main/resources/assets/naviraclient/textures"
+P = lambda d: f'<path d="{d}"/>'
+C = lambda x, y, r: f'<circle cx="{x}" cy="{y}" r="{r}"/>'
+R = lambda x, y, w, h, r=2: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/>'
+F = lambda x, y, r=1: f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" stroke="none"/>'
+
+ICONS = {
+    "GAUGE": P("M4.5 18a9 9 0 1 1 15 0") + P("M12 13l4-4") + F(12, 13, 1.5),
+    "MOUSE": R(6, 3, 12, 18, 6) + P("M12 7v3"),
+    "KEYBOARD": R(2, 5, 20, 14) + P("M8 15h8") + F(6.5, 9.5) + F(10, 9.5) + F(14, 9.5) + F(17.5, 9.5),
+    "SHIELD": P("M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"),
+    "FLASK": P("M9 3h6M10 3v6L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9V3M7.5 15h9"),
+    "PIN": P("M12 21.5C8 17.5 5 14 5 10a7 7 0 0 1 14 0c0 4-3 7.500-7 11.500z") + C(12, 10, 2.5),
+    "WIFI": P("M5 20v-3M10 20v-7M15 20V9M20 20V4"),
+    "ZAP": P("M13 3L5 13.500h6L10 21l8.500-10.500H12z"),
+    "CLOCK": C(12, 12, 9) + P("M12 7v5l3.500 2"),
+    "COMPASS": C(12, 12, 9) + P("M15.800 8.200l-2 5.600-5.600 2 2-5.600z"),
+    "CPU": R(6, 6, 12, 12) + R(10, 10, 4, 4, .5) + P("M9 6V3M15 6V3M9 21v-3M15 21v-3M6 9H3M6 15H3M21 9h-3M21 15h-3"),
+    "HAMMER": P("M13.500 9.500L5 18a2 2 0 0 0 2.800 2.800L16 12.500M10 6l3-2.500c2-1 4.500-.500 6 1l-1 2 2.500 2.500-3 3z"),
+    "DROP": P("M12 3c3.500 4 6 7 6 10.500a6 6 0 0 1-12 0C6 10 8.500 7 12 3z"),
+    "FLAME": P("M12 21a6.500 6.500 0 0 1-6.500-6.500C5.500 11 8 9.500 9 6c3 1.500 3.500 4 3.500 5.500 1-.500 1.700-1.500 1.900-2.700 2.400 1.700 4.100 3.700 4.100 5.900A6.500 6.500 0 0 1 12 21z"),
+    "HEART": P("M12 20.500C7 17 3 13.500 3 9a4.800 4.800 0 0 1 9-2.300A4.800 4.800 0 0 1 21 9c0 4.500-4 8-9 11.500z"),
+    "CROSSHAIR": C(12, 12, 8) + P("M12 2v6M12 16v6M2 12h6M16 12h6"),
+    "RULER": P("M3 15.500L15.500 3 21 8.500 8.500 21zM7 11.500l2 2M10 8.500l2 2M13 5.500l2 2"),
+    "TIMER": C(12, 14, 7.500) + P("M9.500 2.500h5M12 10v4"),
+    "VOLUME": P("M11 5L6.500 9H3v6h3.500l4.500 4zM15 9.500a4 4 0 0 1 0 5M18 6.500a8 8 0 0 1 0 11"),
+    "TARGET": C(12, 12, 9) + C(12, 12, 5) + F(12, 12, 1.5),
+    "SKULL": P("M8 19v-2.500C5.500 15 4 13 4 10.500a8 7.500 0 0 1 16 0c0 2.500-1.500 4.500-4 6V19a1.500 1.500 0 0 1-1.500 1.500h-5A1.500 1.500 0 0 1 8 19z") + F(9, 11, 1.6) + F(15, 11, 1.6),
+    "BOW": P("M4 20L18 6M13 5.500c4-1 5.500 0 5.500 0s1 1.500 0 5.500M4 20l-.500-4M4 20l4 .500M7 4c7 1 12 6 13 13"),
+    "SUN": C(12, 12, 4) + P("M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"),
+    "TAG": P("M3.500 11V5a1.500 1.500 0 0 1 1.500-1.500h6L20.500 13a1.500 1.500 0 0 1 0 2.100l-5.400 5.400a1.500 1.500 0 0 1-2.100 0z") + F(8, 8, 1.4),
+    "MOON": P("M20 14A8.500 8.500 0 1 1 10 4a7 7 0 0 0 10 10z"),
+    "CLOUD": P("M7 14.500a4 4 0 0 1 .500-8 5.500 5.500 0 0 1 10.300 1.500 3.500 3.500 0 0 1 .200 6.500M8.500 17.500L7.500 20M12.500 17.500l-1 2.500M16.500 17.500l-1 2.500"),
+    "SPARKLES": P("M10 5l1.800 4.700L16.500 11.500l-4.700 1.800L10 18l-1.800-4.700L3.500 11.500l4.700-1.800zM18.500 3v4M16.500 5h4M19 16.500v3M17.500 18h3"),
+    "BOX": P("M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"),
+    "FRAME": P("M8 3.500H5.500a2 2 0 0 0-2 2V8M16 3.500h2.500a2 2 0 0 1 2 2V8M8 20.500H5.500a2 2 0 0 1-2-2V16M16 20.500h2.500a2 2 0 0 0 2-2V16M12 8v5") + F(12, 16.3, 1.2),
+    "WAVES": P("M3 7c2-1.700 4-1.700 6 0s4 1.700 6 0 4-1.700 6 0M3 12.500c2-1.700 4-1.700 6 0s4 1.700 6 0 4-1.700 6 0M3 18c2-1.700 4-1.700 6 0s4 1.700 6 0 4-1.700 6 0"),
+    "SCAN": P("M8 3.500H5.500a2 2 0 0 0-2 2V8M16 3.500h2.500a2 2 0 0 1 2 2V8M8 20.500H5.500a2 2 0 0 1-2-2V16M16 20.500h2.500a2 2 0 0 0 2-2V16") + R(8, 8, 8, 8, 1),
+    "FEATHER": P("M20 4c-6-1-13 3-13 10v3h3c7 0 11-7 10-13zM4 20L15 9M10 14h5"),
+    "MESSAGE": P("M21 11.500a8 7.500 0 0 1-11.500 6.700L4 20l1.700-4.700A7.500 7.500 0 1 1 21 11.500z"),
+    "REFRESH": P("M20 11A8 8 0 0 0 5.500 7.500L4 9M4 4v5h5M4 13a8 8 0 0 0 14.500 3.500L20 15M20 20v-5h-5"),
+    "FLAG": P("M5 21V4c3-1.500 5 1.500 8 1.500 2.500 0 4-1 6-1.500v9.500c-2 .500-3.500 1.500-6 1.500-3 0-5-3-8-1.500"),
+    "CHAT": P("M3 5.500A1.500 1.500 0 0 1 4.500 4h9A1.500 1.500 0 0 1 15 5.500v6a1.500 1.500 0 0 1-1.500 1.500H7l-4 3.500zM18.500 9A1.500 1.500 0 0 1 21 10.500V20l-3.500-3H11a1.500 1.500 0 0 1-1.500-1"),
+    "TYPE": P("M5 7V4.500h14V7M12 4.500v15M9 19.500h6"),
+    "CAMERA": P("M4.500 7H8l1.500-2.500h5L16 7h3.500A1.500 1.500 0 0 1 21 8.500v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 17.500v-9A1.500 1.500 0 0 1 4.500 7z") + C(12, 13, 3.5),
+    "ALERT": P("M12 4L2.800 19.500h18.400zM12 10v4") + F(12, 16.8, 1.2),
+    "ZOOM": C(10.5, 10.5, 7) + P("M20.500 20.500l-5-5M10.500 7.500v6M7.500 10.500h6"),
+    "ROTATE": P("M3 12c0-2.500 4-4.500 9-4.500s9 2 9 4.500-4 4.500-9 4.500h-1M14 13.500l-3 3 3 3") + F(12, 11.5, 1.2),
+    "LAYERS": P("M12 3l9 4.500-9 4.500-9-4.500zM3 12l9 4.500 9-4.500M3 16.500L12 21l9-4.500"),
+    "SEARCH": C(10.5, 10.5, 7) + P("M20.500 20.500l-5-5"),
+    "SLIDERS": P("M3 8h10M19 8h2M3 16h2M11 16h10") + C(16, 8, 3) + C(8, 16, 3),
+    "PALETTE": P("M12 3a9 9 0 0 0 0 18c1.500 0 2-1 2-2 0-1.500-1-1.500-1-2.700s1-1.800 2-1.800h2.500A3.500 3.500 0 0 0 21 11c0-4.500-4-8-9-8z") + F(7.5, 11.5, 1.2) + F(10, 7.5, 1.2) + F(15, 7.5, 1.2),
+    "USER": C(12, 8, 4) + P("M4.500 20.500c.500-4 3.500-6 7.500-6s7 2 7.500 6"),
+    "BACK": P("M15 5l-7 7 7 7"),
+    "PLUS": P("M12 5v14M5 12h14"),
+    "TRASH": P("M4 6.500h16M9 6.500V4h6v2.500M6 6.500l1 14h10l1-14M10 10.500v6M14 10.500v6"),
+    "COPY": R(9, 9, 12, 12) + P("M5 15H4.500A1.500 1.500 0 0 1 3 13.500v-9A1.500 1.500 0 0 1 4.500 3h9A1.500 1.500 0 0 1 15 4.500V5"),
+    "PASTE": P("M12 3v12M7 10.500l5 5 5-5M4 20.500h16"),
+    "MOVE": P("M12 3v18M3 12h18M9.500 5.500L12 3l2.500 2.500M9.500 18.500L12 21l2.500-2.500M5.500 9.500L3 12l2.500 2.500M18.500 9.500L21 12l-2.500 2.500"),
+    "CHECK": P("M4.500 12.500l5 5 10-11"),
+    "CLOSE": P("M6 6l12 12M18 6L6 18"),
+    "MONITOR": R(2.5, 4, 19, 13) + P("M8.500 21h7M12 17v4"),
+    "SWORDS": P("M3.500 3.500l12 12M20.500 3.500l-12 12M12.700 18.500l5.800-5.800M16.500 16.500l4 4M11.300 18.500l-5.800-5.800M7.500 16.500l-4 4"),
+    "FOLDER": P("M3 18V6a1.500 1.500 0 0 1 1.500-1.500H9l2.500 3h8A1.500 1.500 0 0 1 21 9v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"),
+    "EYE": P("M2.500 12C5 7.500 8 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-5.500 6.500-9.500 6.500S5 16.500 2.500 12z") + C(12, 12, 3),
+    "TERMINAL": P("M5 6l6 6-6 6M13 18h6"),
+    "DOT": F(12, 12, 5),
+    "OPEN": P("M14 4h6v6M20 4l-9 9M18 14v4.500a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 4 18.500v-11A1.500 1.500 0 0 1 5.500 6H10"),
+    "UNDO": P("M4 9.500h10.500a5 5 0 0 1 0 10H9M8 5L4 9.500 8 14"),
+    "TOOL": P("M14.500 6.500a4.500 4.500 0 0 1 5.700-3l-3 3 .800 2.500 2.500.800 3-3a4.500 4.500 0 0 1-6 5.700L9.800 20.200a2.300 2.300 0 0 1-3.300-3.300l7.700-7.700a4.500 4.500 0 0 1 .300-2.700z").replace("M14.500", "M13.500"),
+    "BELL": P("M6 9.500a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15.500 6 9.500zM10 20a2.300 2.300 0 0 0 4 0"),
+}
+BLUR = '{"texture": {"blur": true, "clamp": true}}'
+
+
+def svg(text, width, height):
+    data = subprocess.run(["rsvg-convert", "-w", str(width), "-h", str(height)], input=text.encode(), capture_output=True, check=True).stdout
+    return Image.open(io.BytesIO(data)).convert("RGBA")
+
+
+def white(image):
+    """Durchsichtige Bildpunkte weiß statt schwarz, sonst entstehen beim Skalieren dunkle Ränder."""
+    result = Image.new("RGBA", image.size, (255, 255, 255, 0))
+    result.putalpha(image.getchannel("A"))
+    return result
+
+
+def save(image, name, blur=True):
+    path = assets / f"{name}.png"
+    image.save(path, optimize=True)
+    if blur:
+        path.with_name(path.name + ".mcmeta").write_text(BLUR)
+
+
+names = re.search(r"enum Icon \{(.*?);", (root / "mod/core/src/main/java/eu/codeflash/naviraclient/Icon.java").read_text(), re.S).group(1).replace(",", " ").split()
+assert set(names) == set(ICONS), set(names) ^ set(ICONS)
+cell, columns = 80, 8
+sheet = Image.new("RGBA", (cell * columns, cell * math.ceil(len(names) / columns)))
+for i, name in enumerate(names):
+    image = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 26 26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{ICONS[name]}</svg>', cell, cell)
+    sheet.paste(image, (i % columns * cell, i // columns * cell))
+save(white(sheet), "gui/icons")
+
+
+def surface(width, height, radius, fill, opacity, line):
+    """Abgerundete Fläche in achtfacher Größe mit feinem hellem Rand."""
+    return svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}"><rect x=".25" y=".25" width="{width - .5}" height="{height - .5}" rx="{radius}" '
+               f'fill="{fill}" fill-opacity="{opacity}" stroke="#fff" stroke-opacity="{line}" stroke-width=".5"/></svg>', width * 8, height * 8)
+
+
+save(surface(64, 14, 3, "#0D1119", 0.86, 0.10), "gui/ui/hud")
+save(surface(128, 64, 6, "#0E121B", 0.965, 0.11), "gui/ui/window")
+save(white(svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.500" fill="#fff"/></svg>', 64, 64)), "gui/dot")
+
+# Weicher Rand für die Schadensfarbe: außen deckend, zur Mitte durchsichtig.
+edge = Image.new("RGBA", (160, 90))
+edge.putdata([(255, 255, 255, round(255 * min(1, max(0, (((x - 79.5) / 80) ** 2 + ((y - 44.5) / 45) ** 2) - 0.45) / 1.35) ** 1.4)) for y in range(90) for x in range(160)])
+save(edge, "gui/edge")
+
+# Ein Flügel, die Wurzel links. Lange Schwungfedern außen, kurze Deckfedern innen. Eingefärbt wird im Spiel.
+feathers = []
+for row, (count, start, stop, long, wide, shade) in enumerate([(9, -30, 72, 96, 9.5, 0xB8), (8, -28, 58, 66, 8.5, 0xDA), (6, -24, 42, 38, 7.5, 0xFF)]):
+    for i in range(count):
+        t = i / (count - 1)
+        angle = start + (stop - start) * t
+        length = long * (1 - 0.42 * t)
+        x, y = 8 + 20 * (1 - t) * (1 - row * .2), 68 - 18 * (1 - t) * (1 - row * .2) + 4 * t
+        grey = round(shade * (1 - 0.18 * (i % 2)))
+        color = f"#{grey:02X}{grey:02X}{grey:02X}"
+        feathers.append((i, f'<g transform="translate({x:.1f} {y:.1f}) rotate({angle:.1f})"><path d="M0 {-wide / 2.4:.1f}C{length * .5:.1f} {-wide:.1f} {length * .9:.1f} {-wide * .7:.1f} {length:.1f} 0'
+                        f'C{length * .9:.1f} {wide * .5:.1f} {length * .5:.1f} {wide * .6:.1f} 0 {wide / 2.4:.1f}z" fill="{color}"/>'
+                        f'<path d="M2 0L{length * .92:.1f} 0" stroke="#fff" stroke-opacity=".35" stroke-width=".7"/></g>'))
+wing = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' + "".join(f for _, f in feathers)
+           + '<path d="M5 74C10 62 18 52 32 46" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/></svg>', 512, 512)
+save(wing, "entity/wing")

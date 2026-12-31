@@ -1,0 +1,32 @@
+package eu.codeflash.naviraclient.mc.mixin;
+
+import eu.codeflash.naviraclient.Hooks;
+import net.minecraft.client.Minecraft;
+//#if MC >= 260200
+import net.minecraft.client.gui.Hud;
+//#else
+import net.minecraft.client.gui.Gui;
+//#endif
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Lässt das Fadenkreuz von Minecraft weg, solange das eigene gezeichnet wird. */
+//#if MC >= 260200
+@Mixin(Hud.class)
+//#else
+@Mixin(Gui.class)
+//#endif
+abstract class CrosshairMixin {
+	//#if MC >= 260000
+	@Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
+	//#else
+	@Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
+	//#endif
+	private void navira$crosshair(CallbackInfo ci) {
+		if (Hooks.crosshair && Minecraft.getInstance().options.getCameraType().isFirstPerson() && Minecraft.getInstance().player != null && !Minecraft.getInstance().player.isSpectator()) {
+			ci.cancel();
+		}
+	}
+}

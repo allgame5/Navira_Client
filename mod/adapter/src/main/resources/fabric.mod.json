@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "naviraclient-mc",
+  "version": "${version}",
+  "name": "Navira Client (Minecraft ${minecraft})",
+  "description": "Verbindet Navira Client mit dieser Minecraft-Version.",
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": { "client": ["eu.codeflash.naviraclient.mc.ClientEntry"] },
+  "mixins": [{ "config": "naviraclient.mixins.json", "environment": "client" }],
+  "depends": {
+    "minecraft": "${range}",
+    "naviraclient": "*",
+    "fabric-api": "*"
+  },
+  "custom": { "modmenu": { "badges": ["library"], "parent": "naviraclient" } }
+}

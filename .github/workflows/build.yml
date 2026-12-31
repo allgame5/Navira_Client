@@ -1,0 +1,160 @@
+name: Mod bauen
+on:
+  push:
+    branches: [main, entwicklung]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Ein neuer Push beendet den alten Lauf desselben Zweigs, das spart Actions-Minuten.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_VERSION: '9.9.4'
+
+jobs:
+  versionen:
+    runs-on: ubuntu-latest
+    outputs:
+      liste: ${{ steps.lesen.outputs.liste }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: lesen
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        # „[nur 1.21.1 26.4.1]“ in der Commit-Nachricht baut nur diese Versionen und spart Minuten.
+        run: |
+          nur=$(printf '%s' "$MESSAGE" | sed -n 's/.*\[nur \([0-9. ]*\)\].*/\1/p' | head -1)
+          echo "liste=$(jq -c --arg o "$nur" '[.[].mc | select($o == "" or IN(($o | split(" "))[]))]' mod/versions.json)" >> "$GITHUB_OUTPUT"
+
+  # Jede Minecraft-Version für sich: Scheitert eine, bauen die anderen trotzdem.
+  adapter:
+    name: Bauen ${{ matrix.mc }}
+    needs: versionen
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ${{ fromJSON(needs.versionen.outputs.liste) }}
+    defaults:
+      run: { working-directory: mod }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      # Maven-Server antworten manchmal kurz nicht, deshalb bis zu zwei Versuche.
+      - run: gradle -Pmc=${{ matrix.mc }} :mc-${{ matrix.mc }}:collect || { sleep 30; gradle -Pmc=${{ matrix.mc }} :mc-${{ matrix.mc }}:collect; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: adapter-${{ matrix.mc }}
+          path: mod/adapters/*.jar
+          if-no-files-found: error
+
+  eine-jar:
+    name: Eine Jar für alle Versionen
+    needs: adapter
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run: { working-directory: mod }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 25 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      - uses: actions/download-artifact@v7
+        with: { pattern: adapter-*, path: mod/adapters, merge-multiple: true }
+      - run: gradle bundle && ls -l dist adapters
+      - uses: actions/upload-artifact@v7
+        with: { name: NaviraCLIENT, path: mod/dist/*.jar, if-no-files-found: error }
+
+  # Startet jedes Minecraft wirklich mit der fertigen Jar, legt eine Welt an und benutzt alle Funktionen.
+  starttest:
+    name: Starttest ${{ matrix.mc }}
+    needs: [versionen, eine-jar]
+    if: ${{ !cancelled() && needs.eine-jar.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ${{ fromJSON(needs.versionen.outputs.liste) }}
+    defaults:
+      run: { working-directory: mod }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: |
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '${{ env.GRADLE_VERSION }}' }
+      - uses: actions/download-artifact@v7
+        with: { name: NaviraCLIENT, path: mod/dist }
+      - name: Testprogramme installieren
+        run: |
+          for i in 1 2 3 4; do
+            sudo timeout -k 5 60 apt-get -o Acquire::http::Timeout=15 update &&
+              sudo timeout -k 5 150 apt-get install -y xvfb libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 imagemagick && exit 0
+            sudo dpkg --configure -a || true
+            sleep 5
+          done
+          exit 1
+      - run: bash ../.github/starttest.sh "${{ matrix.mc }}"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: start-${{ matrix.mc }}
+          path: |
+            mod/start.log
+            mod/bilder/
+            mod/build/mc/*/run/crash-reports/
+
+  # Legt von jeder Version ein paar Bilder in den Zweig „ergebnis“, immer nur den neuesten Stand.
+  ergebnis:
+    needs: [eine-jar, starttest]
+    if: ${{ !cancelled() && needs.eine-jar.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { pattern: start-*, path: /tmp/start }
+      - run: |
+          git checkout -q --orphan ergebnis && git rm -rfq .
+          for d in /tmp/start/start-*; do
+            m=${d##*/start-}
+            mkdir -p "$m" && cp "$d"/bilder/*.jpg "$m/" 2>/dev/null || true
+            grep -E 'NAVIRA_(MESSUNG|SELBSTTEST|COMBO)' "$d/start.log" > "$m/ergebnis.txt" || true
+          done
+          git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Ergebnis von ${GITHUB_SHA::7}"
+          git push -qf origin ergebnis
+
+  # Neue Versionsnummer auf main: Release anlegen, sobald jede Minecraft-Version läuft. Ein vorhandenes bleibt unverändert.
+  release:
+    needs: [eine-jar, starttest]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.eine-jar.result == 'success' && needs.starttest.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with: { name: NaviraCLIENT, path: dist }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$(jq length mod/versions.json)" = "$(unzip -Z1 dist/NaviraCLIENT.jar 'META-INF/jars/*.jar' | wc -l)" ] || { echo 'Nicht alle Versionen enthalten'; exit 1; }
+          tag="v$(sed -n 's/^mod_version=//p' mod/gradle.properties)"
+          gh release view "$tag" >/dev/null 2>&1 && exit 0
+          gh release create "$tag" dist/NaviraCLIENT.jar --latest --target "$GITHUB_SHA" --title "Navira Client $tag" --notes-file .github/release-notes.md

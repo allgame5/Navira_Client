@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "naviraclient",
+  "version": "${version}",
+  "name": "Navira Client",
+  "description": "HUD, PvP-Anzeigen, Optik und Werkzeuge im Stil des Navira Launchers.",
+  "authors": ["allgame5"],
+  "contact": {
+    "homepage": "https://navira.codeflash.eu/",
+    "sources": "https://github.com/allgame5/Navira_Client"
+  },
+  "license": "All Rights Reserved",
+  "icon": "assets/naviraclient/icon.png",
+  "environment": "client",
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": ">=1.21 <=26.4.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "naviracore": ">=1.0.0"
+  }
+}

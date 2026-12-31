@@ -8,6 +8,7 @@ apply plugin: modern ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-re
 base { archivesName = "naviraclient-mc${target.mc}" }
 version = "${project.mod_version}.${target.id}" // jede Version braucht eine eigene Nummer, damit Fabric auswählen kann
 
+configurations { naviraCore }
 dependencies {
 	minecraft "com.mojang:minecraft:${target.mc}"
 	if (modern) {
@@ -19,6 +20,8 @@ dependencies {
 		modImplementation "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
 	}
 	compileOnly project(':core')
+	naviraCore "navira:NaviraCORE:${core_version}"
+	compileOnly files(configurations.naviraCore)
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
 }
 
@@ -34,17 +37,21 @@ sourceSets.main {
 }
 
 processResources {
-	def values = [version: project.version, minecraft: target.mc, range: target.range]
+	def values = [
+		version  : project.version,
+		minecraft: target.mc,
+		range    : target.range,
+		java     : modern ? 25 : 21,
+		mixins   : fileTree(rootProject.file('adapter/src/main/java/eu/codeflash/naviraclient/mc/mixin')).files*.name.collect { it - '.java' }.sort().join('", "')
+	]
 	inputs.properties values
-	filesMatching('fabric.mod.json') { expand values }
+	filesMatching(['fabric.mod.json', 'naviraclient.mixins.json']) { expand values }
 }
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release = modern ? 25 : 21
 }
-
-jar { exclude 'com/terraformersmc/**' } // Mod Menu bringt seine Klassen selbst mit
 
 // Fertige Jar dorthin legen, wo „bundle“ sie sucht.
 def jarTask = tasks.named(modern ? 'jar' : 'remapJar')
@@ -53,10 +60,11 @@ tasks.register('collect', Copy) {
 	into(rootProject.file('adapters'))
 }
 
-// Startet das echte Spiel mit der fertigen Sammel-Jar, öffnet das Fenster und beendet es wieder.
+// Startet das echte Spiel mit der fertigen Sammel-Jar, legt eine Welt an, benutzt alle Funktionen und beendet es wieder.
 tasks.register('selfTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.setFrom(fileTree(rootProject.file('dist')) { include '*.jar' }, fileTree(rootProject.file('modmenu')) { include '*.jar' }, configurations.productionRuntimeMods)
+	mods.setFrom(fileTree(rootProject.file('dist')) { include '*.jar' }, configurations.naviraCore, configurations.productionRuntimeMods)
 	jvmArgs.add('-Dnaviraclient.selftest=true')
+	programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
 	jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true') // Testrechner haben keine Grafikkarte
 	useXVFB = false // den Bildschirm stellt der Workflow bereit
 	javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(modern ? 25 : 21) }

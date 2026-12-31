@@ -1,0 +1,97 @@
+package eu.codeflash.naviraclient;
+
+/**
+ * Werte, die die Eingriffe in Minecraft in jedem Bild lesen. Es sind einfache Felder, damit eine ausgeschaltete Funktion
+ * nur einen Vergleich kostet.
+ */
+public final class Hooks {
+	/** Sichtfeld wird durch diesen Wert geteilt. */
+	public static float zoom = 1F;
+	static float zoomTarget = 1F;
+	static boolean zoomSmooth;
+	private static long zoomed;
+	/** Senkrechtes Sichtfeld des letzten Bildes, für die Umrechnung von Weltpunkten auf den Bildschirm. */
+	public static float fov = 70F;
+
+	public static boolean freelook;
+	public static float lookYaw;
+	public static float lookPitch;
+
+	/** 0: aus, sonst die Helligkeit. */
+	public static double brightness;
+	/** -1: Zeit des Servers. */
+	public static long time = -1L;
+	/** Negativ: Wetter des Servers. */
+	public static float rain = -1F;
+	public static float thunder = -1F;
+
+	public static float particleAmount = 1F;
+	public static float particleSize = 1F;
+
+	public static boolean itemPhysics;
+
+	/** 1: normal, 0: ganz ohne Nebel. */
+	public static float fogDistance = 1F;
+	/** 0: Farbe von Minecraft. */
+	public static int fogColor;
+
+	/** 0: Aussehen von Minecraft. */
+	public static int blockOutline;
+	public static float blockOutlineWidth = 1F;
+
+	/** Farbe getroffener Gegner, 0: das Rot von Minecraft. */
+	public static int hitColor;
+
+	public static boolean nametags;
+	public static int nametagColor;
+	public static boolean nametagHealth;
+	public static boolean nametagOwn;
+
+	public static boolean crosshair;
+
+	public static int wings;
+	public static float wingsSpeed = 1F;
+
+	public static boolean chat;
+	public static boolean chatTime;
+	public static boolean chatMention;
+	public static int chatHistory = 100;
+
+	private Hooks() {
+	}
+
+	/** Zählt eine Mausbewegung auf die freie Kamera statt auf den Spieler. */
+	public static void look(double yaw, double pitch) {
+		lookYaw += (float) yaw * 0.15F;
+		lookPitch = Math.max(-90F, Math.min(90F, lookPitch + (float) pitch * 0.15F));
+	}
+
+	/** Sichtfeld mit Zoom. */
+	public static float fov(float value) {
+		if (zoom != zoomTarget) {
+			long now = System.nanoTime();
+			float seconds = Math.min(0.1F, (now - zoomed) / 1.0E9F);
+			zoomed = now;
+			zoom = zoomSmooth ? zoom + (zoomTarget - zoom) * (1F - (float) Math.exp(-16F * seconds)) : zoomTarget;
+
+			if (Math.abs(zoom - zoomTarget) < 0.01F) {
+				zoom = zoomTarget;
+			}
+		}
+
+		fov = value / zoom;
+		return fov;
+	}
+
+	public static boolean skipParticle() {
+		return particleAmount < 1F && Math.random() >= particleAmount;
+	}
+
+	public static float fogStart(float value) {
+		return fogDistance == 1F ? value : fogDistance <= 0F ? 1.0E8F : value * fogDistance;
+	}
+
+	public static float fogEnd(float value) {
+		return fogDistance == 1F ? value : fogDistance <= 0F ? 1.1E8F : value * fogDistance;
+	}
+}
