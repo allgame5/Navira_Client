@@ -32,6 +32,8 @@ public final class Tweaks {
 	private static final int VANILLA_HIT = 0xB2FF0000;
 
 	public static HitPaint hitPaint;
+	/** Farbe für die nächste angelegte Textur, 0: das Rot von Minecraft. */
+	public static int newHitColor;
 	private static int painted;
 	/** Helligkeit aus den Einstellungen von Minecraft, solange Fullbright sie überschreibt. */
 	private static Double brightness;

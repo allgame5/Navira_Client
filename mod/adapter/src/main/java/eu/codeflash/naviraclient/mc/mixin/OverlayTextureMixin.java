@@ -2,8 +2,7 @@ package eu.codeflash.naviraclient.mc.mixin;
 
 import eu.codeflash.naviraclient.mc.Tweaks;
 //#if MC >= 260400
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 //#else
 import com.mojang.blaze3d.platform.NativeImage;
@@ -12,6 +11,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,7 +23,14 @@ abstract class OverlayTextureMixin implements Tweaks.HitPaint {
 	//#if MC >= 260400
 	@Shadow
 	@Final
+	@Mutable
 	private GpuTextureView textureView;
+
+	/** Das Rot, mit dem Minecraft die Textur anlegt. */
+	@ModifyExpressionValue(method = "<init>", at = @At(value = "CONSTANT", args = "intValue=-1291911168"))
+	private int navira$color(int argb) {
+		return Tweaks.newHitColor == 0 ? argb : Tweaks.newHitColor;
+	}
 	//#else
 	@Shadow
 	@Final
@@ -32,21 +39,19 @@ abstract class OverlayTextureMixin implements Tweaks.HitPaint {
 
 	@Inject(method = "<init>", at = @At("RETURN"))
 	private void navira$remember(CallbackInfo ci) {
-		Tweaks.hitPaint = this;
+		if (Tweaks.hitPaint == null) {
+			Tweaks.hitPaint = this;
+		}
 	}
 
 	@Override
 	public void navira$paint(int argb) {
 		//#if MC >= 260400
-		try (NativeImage image = new NativeImage(16, 16, false)) {
-			for (int y = 0; y < 16; y++) {
-				for (int x = 0; x < 16; x++) {
-					image.setPixel(x, y, y < 8 ? argb : (int) ((1F - x / 15F * 0.75F) * 255F) << 24 | 0xFFFFFF);
-				}
-			}
-
-			image.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), this.textureView.texture());
-		}
+		// Diese Textur lässt sich nachträglich nicht mehr beschreiben, also eine neue in der richtigen Farbe.
+		Tweaks.newHitColor = argb;
+		GpuTextureView before = this.textureView;
+		this.textureView = new OverlayTexture().getTextureView();
+		before.close();
 		//#else
 		NativeImage image = this.texture.getPixels();
 

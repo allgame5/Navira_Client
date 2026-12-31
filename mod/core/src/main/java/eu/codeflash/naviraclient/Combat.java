@@ -95,7 +95,7 @@ final class Combat {
 		sinceAttack++;
 
 		// Erst wenn der Gegner zusammenzuckt, hat der Server den Treffer bestätigt.
-		if (TARGET.hurtTime > hurtBefore && sinceAttack <= 12) {
+		if (TARGET.hurtTime > hurtBefore && sinceAttack <= 20) {
 			combo++;
 			sinceHit = 0;
 
@@ -104,7 +104,7 @@ final class Combat {
 			}
 		}
 
-		if (TARGET.health < healthBefore && sinceAttack <= 20) {
+		if (TARGET.health < healthBefore && sinceAttack <= 30) {
 			for (Listener listener : listeners) {
 				listener.damage(TARGET, healthBefore - TARGET.health);
 			}

@@ -105,7 +105,7 @@ final class PvpModules {
 		public void damage(Game.Target target, float amount) {
 			int index = this.next++ % SIZE;
 			this.places[index][0] = target.x + (Math.random() - 0.5) * 0.6;
-			this.places[index][1] = target.y + target.height * 0.8;
+			this.places[index][1] = target.y + target.height * 0.95;
 			this.places[index][2] = target.z + (Math.random() - 0.5) * 0.6;
 			this.since[index] = System.nanoTime();
 			this.texts[index] = Label.update(null, HudModules.decimal(amount, 1), Type.HEAD);
