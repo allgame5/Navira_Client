@@ -717,7 +717,7 @@ final class Window implements View {
 		}
 
 		// Zu lange Beschreibungen stehen ganz in den Einstellungen.
-		Ui.left(gfx, Ui.wrap(each.info.get(), Type.TINY, width - 30, 1).get(0), Type.TINY, x + 8, y + 37F, width - 30, Ui.MUTED);
+		Ui.left(gfx, Ui.wrap(each.info.get(), Type.TINY, width - 42, 1).get(0), Type.TINY, x + 8, y + 37F, width - 42, Ui.MUTED);
 		Ui.toggle(gfx, x + width - 27, y + 8, each.shown);
 		Action details = () -> {
 			this.module = each;
