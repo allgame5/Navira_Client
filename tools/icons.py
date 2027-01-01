@@ -83,6 +83,16 @@ ICONS = {
     "OPEN": P("M14 4h6v6M20 4l-9 9M18 14v4.500a1.500 1.500 0 0 1-1.500 1.500h-11A1.500 1.500 0 0 1 4 18.500v-11A1.500 1.500 0 0 1 5.500 6H10"),
     "UNDO": P("M4 9.500h10.500a5 5 0 0 1 0 10H9M8 5L4 9.500 8 14"),
     "TOOL": P("M14.500 6.500a4.500 4.500 0 0 1 5.700-3l-3 3 .800 2.500 2.500.800 3-3a4.500 4.500 0 0 1-6 5.700L9.800 20.200a2.300 2.300 0 0 1-3.300-3.300l7.700-7.700a4.500 4.500 0 0 1 .300-2.700z").replace("M14.500", "M13.500"),
+    "LEAF": P("M20 4C10 4 5 8 5 14c0 3 2 5 5 5 7 0 10-6 10-15zM4 21c2-5 6-8 11-11"),
+    "GLOBE": C(12, 12, 9) + P("M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"),
+    "USERS": C(9, 8, 3.5) + P("M2.500 20c.400-3.700 3-5.500 6.500-5.500s6.100 1.800 6.500 5.500M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 15c2 .800 3.200 2.500 3.500 5"),
+    "TOTEM": P("M8 3h8v6h4v4h-4l-1.500 8h-5L8 13H4V9h4zM10.500 6v.500M13.500 6v.500"),
+    "GRID": R(3, 3, 7.5, 7.5, 1.5) + R(13.5, 3, 7.5, 7.5, 1.5) + R(3, 13.5, 7.5, 7.5, 1.5) + R(13.5, 13.5, 7.5, 7.5, 1.5),
+    "BULB": P("M9 17.500c0-2-3-3.500-3-7.500a6 6 0 0 1 12 0c0 4-3 5.500-3 7.500zM10 21h4"),
+    "APPLE": P("M12 7.500c-2-1.500-7-1.500-7 4.500 0 5 3 9 5 9 1 0 1-.500 2-.500s1 .500 2 .500c2 0 5-4 5-9 0-6-5-6-7-4.500zM12 7c0-2 1-3.500 3-4"),
+    "STAR": P("M12 3l2.700 5.800 6.300.800-4.600 4.400 1.200 6.300L12 17.200l-5.600 3.100 1.200-6.300L3 9.600l6.300-.800z"),
+    "RUN": F(15, 4.5, 2) + P("M6 11l4-3 4 1.500-2.500 5 3.500 2.500-1 4.500M10.500 15.500L8.500 19H5M14 10l2.500 2.500H20"),
+    "DOWN": P("M12 4v12M7 11.500l5 5 5-5M5 20.500h14"),
     "BELL": P("M6 9.500a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15.500 6 9.500zM10 20a2.300 2.300 0 0 0 4 0"),
 }
 BLUR = '{"texture": {"blur": true, "clamp": true}}'
@@ -128,7 +138,7 @@ save(surface(64, 14, 3, "#0D1119", 0.86, 0.10), "gui/ui/hud")
 save(surface(128, 64, 6, "#0E121B", 0.965, 0.11), "gui/ui/window")
 save(white(svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.500" fill="#fff"/></svg>', 64, 64)), "gui/dot")
 
-# ---------------------------------------------------------------- Die zehn Stile der Anzeigen (Look.java)
+# ---------------------------------------------------------------- Die zwanzig Stile der Anzeigen (Look.java)
 # Je Stil ein Bild mit drei Ebenen untereinander: Fläche in festen Farben, Akzent zum Einfärben, volle Form für gedrückte
 # Tasten. In jeder Ebene liegen dieselben fünf Größen, rundum mit Platz für Leuchten und Schatten.
 MARGIN, SHEET_W, LAYER_H, FACTOR = 4, 128, 70, 6
@@ -148,6 +158,10 @@ def cut(w, h, c, extra, i=0.0):
 
 def dark(w, h, r, opacity=.88, line=.10):
     return rect(w, h, r, f'fill="{DARK}" fill-opacity="{opacity}"') + rect(w, h, r, f'fill="none" stroke="#fff" stroke-opacity="{line}" stroke-width=".5"', .25)
+
+
+def box(x, y, w, h, color, opacity=1):
+    return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{color}" fill-opacity="{opacity}" shape-rendering="crispEdges"/>'
 
 
 LOOKS = {
@@ -171,12 +185,38 @@ LOOKS = {
                            f'<path d="M{w - 4} .5H{w - .5}V4M4 {h - .5}H.5V{h - 4}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".7"/>', lambda w, h: cut(w, h, 4, 'fill="#fff"')),
     "light": (lambda w, h: rect(w, h, 3.5, 'fill="#000" fill-opacity=".5" filter="url(#schatten)"') + rect(w, h, 3.5, 'fill="#F5F7FC" fill-opacity=".96"')
               + rect(w, h, 3.5, 'fill="none" stroke="#fff" stroke-width=".5"', .25), None, lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+    # Wie Minecraft selbst: gerade Kanten auf ganzen Bildpunkten, dazu die Schrift von Minecraft.
+    "vanilla": (lambda w, h: box(0, 0, w, h, "#000", .5), None, lambda w, h: box(0, 0, w, h, "#fff")),
+    "inventory": (lambda w, h: box(0, 1, w, h - 2, "#000") + box(1, 0, w - 2, h, "#000") + box(1, 1, w - 2, h - 2, "#C6C6C6") + box(1, 1, w - 3, 1, "#fff") + box(1, 1, 1, h - 3, "#fff")
+                  + box(2, h - 2, w - 3, 1, "#555") + box(w - 2, 2, 1, h - 3, "#555"), None, lambda w, h: box(1, 1, w - 2, h - 2, "#fff")),
+    "tooltip": (lambda w, h: box(0, 1, w, h - 2, "#100010", .94) + box(1, 0, w - 2, 1, "#100010", .94) + box(1, h - 1, w - 2, 1, "#100010", .94) + box(1, 1, w - 2, 1, "#5000FF", .55)
+                + box(1, h - 2, w - 2, 1, "#28007F", .7) + f'<rect x="1" y="2" width="1" height="{h - 4}" fill="url(#lila)"/><rect x="{w - 2}" y="2" width="1" height="{h - 4}" fill="url(#lila)"/>', None,
+                lambda w, h: box(1, 1, w - 2, h - 2, "#fff")),
+    "soft": (lambda w, h: rect(w, h, 5, 'fill="#000" fill-opacity=".7" filter="url(#weich)"') + rect(w, h, 5, 'fill="#1A2130" fill-opacity=".96"') + rect(w, h, 5, 'fill="none" stroke="url(#kante)" stroke-opacity=".5" stroke-width=".4"', .2),
+             None, lambda w, h: rect(w, h, 5, 'fill="#fff"')),
+    "topbar": (lambda w, h: rect(w, h, 2.5, f'fill="{DARK}" fill-opacity=".9"'), lambda w, h: f'<path d="M0 2.500A2.500 2.500 0 0 1 2.500 0H{w - 2.5}A2.500 2.500 0 0 1 {w} 2.500V1.600H0z" fill="#fff"/><rect x="0" y="1.600" width="{w}" height="4" fill="url(#ab)"/>',
+               lambda w, h: rect(w, h, 2.5, 'fill="#fff"')),
+    "corners": (lambda w, h: box(0, 0, w, h, "#05070B", .42), lambda w, h: f'<path d="M.5 4.500V.5H4.500M{w - 4.5} .5H{w - .5}V4.500M{w - .5} {h - 4.5}V{h - .5}H{w - 4.5}M4.500 {h - .5}H.5V{h - 4.5}" fill="none" stroke="#fff" stroke-width="1"/>',
+                lambda w, h: box(0, 0, w, h, "#fff")),
+    "glow": (lambda w, h: rect(w, h, 3.5, 'fill="#090C14" fill-opacity=".92"'), lambda w, h: f'<rect x="0" y="{h - 7}" width="{w}" height="7" rx="3.500" fill="url(#auf)"/><rect x="3" y="{h - 1}" width="{w - 6}" height="1" rx=".5" fill="#fff"/>',
+             lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+    "gold": (lambda w, h: rect(w, h, 3, 'fill="#15110A" fill-opacity=".94"') + rect(w, h, 3, 'fill="none" stroke="url(#gold)" stroke-width="1.100"', .55) + rect(w, h, 3, 'fill="none" stroke="#F7D98A" stroke-opacity=".22" stroke-width=".4"', 1.8), None,
+             lambda w, h: rect(w, h, 3, 'fill="#fff"')),
+    "ice": (lambda w, h: rect(w, h, 3.5, 'fill="url(#eis)"') + rect(w, h, 3.5, 'fill="none" stroke="#E8FBFF" stroke-opacity=".8" stroke-width=".6"', .3), None, lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
+    "midnight": (lambda w, h: rect(w, h, 3.5, 'fill="url(#nacht)"') + rect(w, h, 3.5, 'fill="none" stroke="#B9A6FF" stroke-opacity=".38" stroke-width=".6"', .3), None, lambda w, h: rect(w, h, 3.5, 'fill="#fff"')),
 }
 DEFS = """<defs>
 <linearGradient id="glas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".5" stop-color="#fff" stop-opacity=".17"/><stop offset="1" stop-color="#fff" stop-opacity=".11"/></linearGradient>
 <linearGradient id="kante" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity=".18"/></linearGradient>
 <linearGradient id="verlauf" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8E8E9C"/></linearGradient>
 <linearGradient id="aus" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+<linearGradient id="lila" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5000FF" stop-opacity=".55"/><stop offset="1" stop-color="#28007F" stop-opacity=".7"/></linearGradient>
+<linearGradient id="ab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="auf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".42"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B8"/><stop offset=".35" stop-color="#D9A33A"/><stop offset=".65" stop-color="#9A6A1C"/><stop offset="1" stop-color="#F6D27A"/></linearGradient>
+<linearGradient id="eis" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5FB6DC" stop-opacity=".82"/><stop offset="1" stop-color="#1F5F8C" stop-opacity=".86"/></linearGradient>
+<linearGradient id="nacht" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A1F78" stop-opacity=".95"/><stop offset="1" stop-color="#0E1B4D" stop-opacity=".95"/></linearGradient>
+<filter id="weich" x="-50%" y="-50%" width="200%" height="200%"><feOffset dy="1"/><feGaussianBlur stdDeviation="1.400"/></filter>
 <filter id="glut" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.300"/></filter>
 <filter id="schatten" x="-50%" y="-50%" width="200%" height="200%"><feOffset dy=".7"/><feGaussianBlur stdDeviation="1.100"/></filter>
 </defs>"""
@@ -217,17 +257,67 @@ wing = svg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' + ""
 save(wing, "entity/wing")
 
 
-# Logo neben Spielernamen: vier Zeichen einer eigenen Schrift, siehe font/badge.json. Das erste behält seine Farben.
-N = "M6 8h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM23 4h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM10 9.500l12 6v7L10 16.500z"
-SMALL = f'<path transform="translate(16 16) scale(.68) translate(-16 -16)" d="{N}" fill="#000"/>'
-badges = [
-    '<path d="M6 8h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z" fill="#5b93ff"/><path d="M23 4h3a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#2f6fed"/><path d="M11 10l10 5v7L11 17z" fill="#d5e3ff"/>',
-    f'<mask id="m"><rect width="32" height="32" fill="#fff"/>{SMALL}</mask><rect x="1" y="1" width="30" height="30" rx="7" fill="#fff" mask="url(#m)"/>',
-    f'<mask id="m"><rect width="32" height="32" fill="#fff"/>{SMALL.replace(".68", ".6")}</mask><circle cx="16" cy="16" r="15.500" fill="#fff" mask="url(#m)"/>',
-    f'<path d="{N}" fill="#fff"/>',
+# ---------------------------------------------------------------- Navira-Logo neben Spielernamen (VisualModules.Badge)
+# Zwölf Formen in zwei Ebenen: unten die Form in Grautönen zum Einfärben, oben das weiße N. Als Zeichen einer Schrift gibt es
+# sie für jede GUI-Größe in genau passender Auflösung, denn Minecraft verkleinert Schriftbilder nicht weich.
+# Kanten liegen auf Vielfachen von 4, das ist ein Bildpunkt der normalen Minecraft-Schrift.
+LETTER = '<path d="M8 8h5l7 9.500V8h4v16h-5l-7-9.500V24H8z" fill="#fff"/>'
+SMALLER = '<g transform="translate(16 16) scale(.82) translate(-16 -16)">' + LETTER + "</g>"
+SHADES = """<defs>
+<linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#aeaeba"/></linearGradient>
+<linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8a8a98"/></linearGradient>
+</defs>"""
+
+
+def star(points, outer, inner, cx=16, cy=17):
+    spots = [(cx + (outer if i % 2 == 0 else inner) * math.sin(math.pi * i / points), cy - (outer if i % 2 == 0 else inner) * math.cos(math.pi * i / points)) for i in range(2 * points)]
+    return "M" + "L".join(f"{x:.2f} {y:.2f}" for x, y in spots) + "z"
+
+
+def pixels(rows, colors):
+    return "".join(f'<rect x="{x * 4}" y="{y * 4}" width="4" height="4" fill="{colors[c]}" shape-rendering="crispEdges"/>' for y, row in enumerate(rows) for x, c in enumerate(row) if c in colors)
+
+
+SHIELD = "M16 0L31 4.500V15c0 8.500-6.200 14-15 17C7.200 29 1 23.500 1 15V4.500z"
+HEXAGON = "M16 0l14.500 8v16L16 32 1.500 24V8z"
+HEART = "M16 31C7 24 0 18 0 10.500 0 5.500 3.800 2 8.300 2c3.300 0 6.100 1.800 7.700 4.700C17.600 3.800 20.400 2 23.700 2 28.200 2 32 5.500 32 10.500 32 18 25 24 16 31z"
+BADGES = [
+    ('<rect width="32" height="32" rx="8" fill="url(#v)"/>', LETTER),
+    ('<rect x="0" y="8" width="9" height="24" rx="2.500" fill="#fff"/><rect x="23" y="0" width="9" height="24" rx="2.500" fill="#c2c2cc"/>',
+     '<path d="M9 8.500l14 7v9l-14-7z" fill="#fff"/>'),
+    ('<circle cx="16" cy="16" r="16" fill="url(#v)"/>', LETTER),
+    ('<path d="M4 0h8l8 15V0h8v32h-8l-8-15v15H4z" fill="url(#v)"/>', None),
+    (f'<path d="{SHIELD}" fill="url(#v)"/>', '<g transform="translate(0 -1.500)">' + LETTER + "</g>"),
+    (f'<path d="{HEXAGON}" fill="url(#d)"/>', LETTER),
+    ('<rect x="1.800" y="1.800" width="28.400" height="28.400" rx="8" fill="#000" fill-opacity=".35" stroke="#fff" stroke-width="3.600"/>' + SMALLER, None),
+    (f'<path d="{star(5, 17, 7.6)}" fill="url(#v)" stroke="url(#v)" stroke-width="2.500" stroke-linejoin="round"/>', None),
+    ('<path d="M1 8l7.500 6L16 3l7.500 11L31 8l-3 15H4z" fill="url(#v)" stroke="url(#v)" stroke-width="2" stroke-linejoin="round"/><rect x="4" y="25" width="24" height="4.500" rx="1.500" fill="#c9c9d4"/>', None),
+    ('<path d="M7.500 3h17L32 12H0z" fill="#fff"/><path d="M0 12h32L16 31z" fill="#a9a9b6"/><path d="M10 12h12l-6 19z" fill="#dcdce6"/><path d="M7.500 3L10 12H0zM24.500 3L22 12h10z" fill="#c4c4d0"/>', None),
+    (f'<path d="{HEART}" fill="url(#v)"/>', '<g transform="translate(0 -2.500)">' + SMALLER + "</g>"),
+    (pixels(["aaaaaaaa", "bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "cccccccc"], {"a": "#ffffff", "b": "#b8b8c4", "c": "#70707c"}),
+     pixels(["", " w    w", " ww   w", " w w  w", " w  w w", " w   ww", " w    w"], {"w": "#ffffff"})),
 ]
-strip = Image.new("RGBA", (36 * len(badges), 36))
-for i, shape in enumerate(badges):
-    image = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{"3 3 26 26" if i in (0, 3) else "0 0 32 32"}">{shape}</svg>', 36, 36)
-    strip.paste(image if i == 0 else white(image), (36 * i, 0))
-save(strip, "gui/badge")
+
+
+def badge_sheet(size):
+    sheet = Image.new("RGBA", (size * len(BADGES), 2 * size))
+    for i, layers in enumerate(BADGES):
+        for row, shape in enumerate(layers):
+            image = svg(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">{SHADES}{shape or ""}</svg>', size, size)
+            # Fast durchsichtiger Punkt ganz rechts: So sind alle Zeichen gleich breit und liegen genau übereinander.
+            if image.getpixel((size - 1, 0))[3] == 0:
+                image.putpixel((size - 1, 0), (255, 255, 255, 1))
+            sheet.paste(image, (i * size, row * size))
+    return sheet
+
+
+import json
+
+for scale in range(1, 7):
+    save(badge_sheet(8 * scale), f"font/badge_{scale}", blur=False)
+    lower, upper = ("".join(chr(start + i) for i in range(len(BADGES))) for start in (0xE001, 0xE021))
+    (assets.parent / f"font/badge_{scale}.json").write_text(json.dumps({"providers": [
+        {"type": "space", "advances": {chr(0xE000): -9}},
+        {"type": "bitmap", "file": f"naviraclient:font/badge_{scale}.png", "height": 8, "ascent": 7, "chars": [lower, upper]},
+    ]}, indent=2) + "\n")
+save(badge_sheet(96), "gui/badge")

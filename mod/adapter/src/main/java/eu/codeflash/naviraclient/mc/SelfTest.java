@@ -67,18 +67,22 @@ final class SelfTest {
 
 		for (GuiEventListener child : screen.children()) {
 			if (child instanceof AbstractWidget widget && widget.active && widget.getMessage().getContents() instanceof TranslatableContents contents && contents.getKey().equals(key)) {
-				double x = widget.getX() + widget.getWidth() / 2.0;
-				double y = widget.getY() + widget.getHeight() / 2.0;
-				//#if MC >= 12109
-				widget.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
-				//#else
-				widget.mouseClicked(x, y, 0);
-				//#endif
+				click(widget);
 				return true;
 			}
 		}
 
 		return false;
+	}
+
+	private static void click(AbstractWidget widget) {
+		double x = widget.getX() + widget.getWidth() / 2.0;
+		double y = widget.getY() + widget.getHeight() / 2.0;
+		//#if MC >= 12109
+		widget.mouseClicked(new MouseButtonEvent(x, y, new MouseButtonInfo(com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT, 0)), false);
+		//#else
+		widget.mouseClicked(x, y, 0);
+		//#endif
 	}
 
 	private static LivingEntity zombie() {
@@ -255,9 +259,9 @@ final class SelfTest {
 					MC.options.keyPlayerList.setDown(false);
 					command("scoreboard objectives remove navira");
 					String own = Tweaks.tab(MC.getConnection().getPlayerInfo(MC.player.getUUID()), net.minecraft.network.chat.Component.literal("x")).getString();
-					String other = Tweaks.badge(new java.util.UUID(1L, 2L), net.minecraft.network.chat.Component.literal("x")).getString();
+					String other = Tweaks.badge(new java.util.UUID(1L, 2L), net.minecraft.network.chat.Component.literal("x"), 2).getString();
 
-					if (!own.equals(Hooks.badge + " x") || !other.equals("x")) {
+					if (!own.endsWith(" x") || own.length() != 5 || !other.equals("x")) {
 						finish(false, "Navira-Logo " + own + " / " + other);
 						return;
 					}
@@ -340,14 +344,62 @@ final class SelfTest {
 			}
 			case 17 -> {
 				picture("aus");
-				boolean clean = Hooks.time == -1L && Hooks.rain < 0F && Hooks.wings == 0 && Hooks.brightness == 0.0 && Hooks.fogDistance == 1F && MC.options.gamma().get() <= 1.0;
+				tries = 0;
+				boolean clean = Hooks.time == -1L && Hooks.rain < 0F && Hooks.wings == 0 && !Hooks.noHurtCam && !Hooks.hideScoreboard && !MC.options.keyShift.isDown() && !MC.options.keySprint.isDown() && Hooks.brightness == 0.0 && Hooks.fogDistance == 1F && MC.options.gamma().get() <= 1.0;
 
 				if (!clean) {
 					finish(false, "Ausschalten räumt nicht auf");
 					return;
 				}
 
+				command("bossbar add navira:test \"Boss\"");
+				command("bossbar set navira:test players @a");
+				McGame.open(new net.minecraft.client.gui.screens.PauseScreen(true));
 				next(30);
+			}
+			case 18 -> picture("esc", () -> {
+				for (GuiEventListener child : McGame.screen().children()) {
+					if (child instanceof AbstractWidget widget && widget.getMessage().getString().equals("Navira Client")) {
+						click(widget);
+					}
+				}
+
+				next(20);
+			});
+			case 19 -> {
+				// Das Menü muss offen sein und danach zurück ins ESC-Menü führen.
+				if (!(McGame.screen() instanceof ViewScreen view) || !(view.parent instanceof net.minecraft.client.gui.screens.PauseScreen)) {
+					finish(false, "Knopf im ESC-Menü");
+					return;
+				}
+
+				McGame.open(null);
+				Client.testModule("togglesneak");
+				Client.testModule("respawn");
+				Client.testModule("cleanhud");
+				next(20);
+			}
+			case 20 -> {
+				if (!MC.player.isShiftKeyDown()) {
+					finish(false, "Dauerschleichen");
+					return;
+				}
+
+				command("kill @a");
+				next(100);
+			}
+			case 21 -> {
+				if (MC.player.isDeadOrDying() || McGame.screen() != null) {
+					if (++tries < 10) {
+						wait = 20;
+						return;
+					}
+
+					finish(false, "Sofort wiederbeleben");
+					return;
+				}
+
+				next(10);
 			}
 			default -> finish(true, "");
 		}

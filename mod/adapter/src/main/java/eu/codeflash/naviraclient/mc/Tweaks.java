@@ -39,14 +39,28 @@ public final class Tweaks {
 
 	private static final int VANILLA_HIT = 0xB2FF0000;
 
+	/** Für jede GUI-Größe eine Schrift mit passend aufgelösten Logos. */
+	private static final int SIZES = 6;
+	/** Über den Köpfen ist die Größe beliebig, diese hier sieht nah und fern gut aus. */
+	private static final int TAG_SIZE = 4;
 	//#if MC >= 12109
-	private static final FontDescription FONT = new FontDescription.Resource(Ids.of("badge"));
+	private static final FontDescription[] FONTS = new FontDescription[SIZES];
 	//#else
-	private static final ResourceLocation FONT = Ids.of("badge");
+	private static final ResourceLocation[] FONTS = new ResourceLocation[SIZES];
 	//#endif
-	private static Component logo;
-	private static String logoText = "";
+	private static final Component[] LOGOS = new Component[SIZES];
+	private static int logoShape = -1;
 	private static int logoColor;
+
+	static {
+		for (int i = 0; i < SIZES; i++) {
+			//#if MC >= 12109
+			FONTS[i] = new FontDescription.Resource(Ids.of("badge_" + (i + 1)));
+			//#else
+			FONTS[i] = Ids.of("badge_" + (i + 1));
+			//#endif
+		}
+	}
 
 	public static HitPaint hitPaint;
 	/** Farbe für die nächste angelegte Textur, 0: das Rot von Minecraft. */
@@ -98,20 +112,45 @@ public final class Tweaks {
 	}
 
 	/** Setzt das Navira-Logo neben den Namen, wenn der Spieler gerade mit Navira spielt. */
-	public static Component badge(UUID player, Component name) {
+	public static Component badge(UUID player, Component name, int size) {
 		boolean own = Minecraft.getInstance().player != null && player.equals(Minecraft.getInstance().player.getUUID());
 
-		if (own ? !Hooks.badgeOwn : !Link.usesNavira(player)) {
+		if (Hooks.badge < 0 || (own ? !Hooks.badgeOwn : !Link.usesNavira(player))) {
 			return name;
 		}
 
-		if (logo == null || !logoText.equals(Hooks.badge) || logoColor != Hooks.badgeColor) {
-			logoText = Hooks.badge;
+		Component logo = logo(Math.max(1, Math.min(SIZES, size)) - 1);
+		return Hooks.badgeAfter ? Component.empty().append(name).append(" ").append(logo) : Component.empty().append(logo).append(" ").append(name);
+	}
+
+	/** Zwei Zeichen übereinander: die gefärbte Form, ein Schritt zurück, das N. Siehe font/badge_*.json. */
+	private static Component logo(int size) {
+		if (logoShape != Hooks.badge || logoColor != Hooks.badgeColor) {
+			logoShape = Hooks.badge;
 			logoColor = Hooks.badgeColor;
-			logo = Component.literal(logoText).withStyle(style -> style.withColor(logoColor & 0xFFFFFF).withFont(FONT));
+			java.util.Arrays.fill(LOGOS, null);
 		}
 
-		return Hooks.badgeAfter ? Component.empty().append(name).append(" ").append(logo) : Component.empty().append(logo).append(" ").append(name);
+		if (LOGOS[size] == null) {
+			var logo = Component.empty().append(part(String.valueOf((char) (0xE001 + logoShape)), size, logoColor));
+
+			if (Hooks.badgeLetter) {
+				logo.append(part("\uE000" + (char) (0xE021 + logoShape), size, Hooks.letter(logoColor)));
+			}
+
+			LOGOS[size] = logo;
+		}
+
+		return LOGOS[size];
+	}
+
+	private static Component part(String text, int size, int color) {
+		//#if MC >= 12104
+		// Ohne Schatten, er würde das kleine Bild nur verschmieren.
+		return Component.literal(text).withStyle(style -> style.withColor(color & 0xFFFFFF).withFont(FONTS[size]).withShadowColor(0));
+		//#else
+		return Component.literal(text).withStyle(style -> style.withColor(color & 0xFFFFFF).withFont(FONTS[size]));
+		//#endif
 	}
 
 	/** Name in der Spielerliste. */
@@ -120,16 +159,17 @@ public final class Tweaks {
 			return name;
 		}
 
+		int size = (int) Math.round(Minecraft.getInstance().getWindow().getGuiScale());
 		//#if MC >= 12109
-		return badge(player.getProfile().id(), name);
+		return badge(player.getProfile().id(), name, size);
 		//#else
-		return badge(player.getProfile().getId(), name);
+		return badge(player.getProfile().getId(), name, size);
 		//#endif
 	}
 
 	public static Component name(Entity entity, Component name) {
 		Component shown = tag(entity, name);
-		return Hooks.badgeName && shown != null && entity instanceof Player ? badge(entity.getUUID(), shown) : shown;
+		return Hooks.badgeName && shown != null && entity instanceof Player ? badge(entity.getUUID(), shown, TAG_SIZE) : shown;
 	}
 
 	private static Component tag(Entity entity, Component name) {

@@ -10,7 +10,8 @@ public enum Icon {
 	ROTATE, LAYERS, SEARCH, SLIDERS, PALETTE, USER, BACK, PLUS,
 	TRASH, COPY, PASTE, MOVE, CHECK, CLOSE, MONITOR, SWORDS,
 	FOLDER, EYE, TERMINAL, DOT, OPEN, UNDO, TOOL, BELL,
-	NEXT;
+	NEXT, LEAF, GLOBE, USERS, TOTEM, GRID, BULB, APPLE,
+	STAR, RUN, DOWN;
 
 	private static final int COLUMNS = 8;
 	private static final int ROWS = (values().length + COLUMNS - 1) / COLUMNS;

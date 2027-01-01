@@ -19,6 +19,8 @@ final class VisualModules {
 		modules.add(new Fog());
 		modules.add(new BlockOverlay());
 		modules.add(new Wings());
+		modules.add(new NoHurtCam());
+		modules.add(new CleanHud());
 	}
 
 	private static final class Fullbright extends Module {
@@ -70,10 +72,13 @@ final class VisualModules {
 
 	/** Navira-Logo bei allen, die gerade mit dem Client spielen. Wer das ist, weiß NaviraCORE. */
 	private static final class Badge extends Module {
-		private static final int CELL = 36;
-
-		private final Setting.Choice look = choice("look", "Aussehen", "Look", "logo", "Logo", "Logo", "square", "Eckig", "Square", "round", "Rund", "Round", "plain", "Einfarbig", "Plain");
-		private final Setting.Color color = color("color", "Farbe (außer beim Logo)", "Color (not for the logo)", Setting.Color.THEME);
+		private static final int CELL = 96;
+		/** Reihenfolge wie in tools/icons.py. */
+		private final Setting.Choice look = choice("look", "Form", "Shape", "square", "Kachel", "Tile", "logo", "Logo", "Logo", "round", "Kreis", "Circle", "plain", "Buchstabe", "Letter",
+				"shield", "Schild", "Shield", "hexagon", "Sechseck", "Hexagon", "ring", "Rahmen", "Frame", "star", "Stern", "Star", "crown", "Krone", "Crown", "gem", "Diamant", "Gem",
+				"heart", "Herz", "Heart", "vanilla", "Vanilla", "Vanilla");
+		private static final boolean[] LETTER = { true, true, true, false, true, true, false, false, false, false, true, true };
+		private final Setting.Color color = color("color", "Farbe", "Color", Setting.Color.THEME);
 		private final Setting.Choice place = choice("place", "Platz", "Position", "before", "Vor dem Namen", "Before the name", "after", "Dahinter", "After it");
 		private final Setting.Toggle tab = toggle("tab", "In der Spielerliste (Tab)", "In the player list (tab)", true);
 		private final Setting.Toggle tag = toggle("tag", "Über den Spielern", "Above players", true);
@@ -82,13 +87,15 @@ final class VisualModules {
 		Badge() {
 			super("badge", Category.VISUALS, Icon.USER, true, "", T.of("Navira-Logo", "Navira Badge"), T.of("Zeigt, wer auch mit Navira spielt", "Shows who else plays with Navira"));
 			this.previews = true;
+			this.pictured = this.look;
 		}
 
 		@Override
 		void changed() {
 			if (on()) {
-				Hooks.badge = String.valueOf((char) (0xE001 + this.look.index));
-				Hooks.badgeColor = argb();
+				Hooks.badge = this.look.index;
+				Hooks.badgeLetter = LETTER[this.look.index];
+				Hooks.badgeColor = this.color.argb();
 				Hooks.badgeAfter = this.place.is("after");
 				Hooks.badgeTab = this.tab.on;
 				Hooks.badgeName = this.tag.on;
@@ -96,13 +103,9 @@ final class VisualModules {
 			}
 		}
 
-		private int argb() {
-			return this.look.is("logo") ? 0xFFFFFFFF : this.color.argb();
-		}
-
 		@Override
 		void disabled() {
-			Hooks.badge = "";
+			Hooks.badge = -1;
 			Hooks.badgeTab = Hooks.badgeName = Hooks.badgeOwn = false;
 			Link.players().stop();
 		}
@@ -115,7 +118,7 @@ final class VisualModules {
 		@Override
 		void tick() {
 			// Das Design kann sich ändern, ohne dass diese Einstellungen es tun.
-			Hooks.badgeColor = argb();
+			Hooks.badgeColor = this.color.argb();
 
 			// Allein in der eigenen Welt braucht es keine Verbindung.
 			if (!Client.game().serverAddress().isEmpty()) {
@@ -140,6 +143,20 @@ final class VisualModules {
 			}
 		}
 
+		@Override
+		void picture(Gfx gfx, int index, int centerX, int centerY) {
+			badge(gfx, index, centerX - 10, centerY - 10, 20);
+		}
+
+		private void badge(Gfx gfx, int index, int x, int y, int size) {
+			int count = this.look.keys.length;
+			gfx.part("textures/gui/badge.png", x, y, size, size, index * CELL, 0F, CELL, CELL, count * CELL, 2 * CELL, Ui.faded(this.color.argb()));
+
+			if (LETTER[index]) {
+				gfx.part("textures/gui/badge.png", x, y, size, size, index * CELL, CELL, CELL, CELL, count * CELL, 2 * CELL, Ui.faded(Hooks.letter(this.color.argb())));
+			}
+		}
+
 		private void line(Gfx gfx, String name, boolean logo, float x, float middle, boolean plate) {
 			Label label = Label.of(name, plate ? Type.HEAD : Type.NORMAL);
 			int size = plate ? 12 : 9;
@@ -152,10 +169,48 @@ final class VisualModules {
 
 			if (logo) {
 				int at = Math.round(this.place.is("after") ? left + label.width + 3 : left);
-				gfx.part("textures/gui/badge.png", at, Math.round(middle - size / 2F), size, size, this.look.index * CELL, 0F, CELL, CELL, 4 * CELL, CELL, Ui.faded(argb()));
+				badge(gfx, this.look.index, at, Math.round(middle - size / 2F), size);
 			}
 
 			label.left(gfx, logo && !this.place.is("after") ? left + size + 3 : left, middle, Ui.WHITE, false);
+		}
+	}
+
+	private static final class NoHurtCam extends Module {
+		NoHurtCam() {
+			super("nohurtcam", Category.VISUALS, Icon.EYE, false, "", T.of("Ruhige Kamera", "No Hurt Cam"), T.of("Kein Wackeln, wenn du Schaden nimmst", "No camera shake when you take damage"));
+		}
+
+		@Override
+		void changed() {
+			Hooks.noHurtCam = on();
+		}
+
+		@Override
+		void disabled() {
+			Hooks.noHurtCam = false;
+		}
+	}
+
+	private static final class CleanHud extends Module {
+		private final Setting.Toggle scoreboard = toggle("scoreboard", "Scoreboard ausblenden", "Hide scoreboard", true);
+		private final Setting.Toggle boss = toggle("boss", "Bossleiste ausblenden", "Hide boss bar", false);
+
+		CleanHud() {
+			super("cleanhud", Category.VISUALS, Icon.LAYERS, false, "", T.of("Aufgeräumtes HUD", "Clean HUD"), T.of("Scoreboard und Bossleiste ausblenden", "Hide the scoreboard and boss bar"));
+		}
+
+		@Override
+		void changed() {
+			if (on()) {
+				Hooks.hideScoreboard = this.scoreboard.on;
+				Hooks.hideBossBar = this.boss.on;
+			}
+		}
+
+		@Override
+		void disabled() {
+			Hooks.hideScoreboard = Hooks.hideBossBar = false;
 		}
 	}
 

@@ -84,6 +84,7 @@ final class Window implements View {
 	private final Setting.Slider background = new Setting.Slider("background", "Hintergrund der Anzeigen", "Background of displays", 0, 100, 5, 75, value -> value + " %");
 	private final Setting.Toggle shadow = new Setting.Toggle("shadow", "Textschatten", "Text shadow", false);
 	private final Setting.Toggle notifications = new Setting.Toggle("notifications", "Hinweise oben rechts", "Notifications at the top right", true);
+	private final Setting.Toggle pause = new Setting.Toggle("pause", "Knopf im ESC-Menü", "Button in the pause menu", true);
 	private final Setting.Toggle animations = new Setting.Toggle("animations", "Animationen", "Animations", true);
 
 	private final long opened = System.nanoTime();
@@ -112,6 +113,7 @@ final class Window implements View {
 		this.shadow.on = Config.shadow;
 		this.notifications.on = Config.notifications;
 		this.animations.on = Config.animations;
+		this.pause.on = Config.pauseButton;
 
 		for (Module each : Client.MODULES) {
 			each.shown = each.on() ? 1F : 0F;
@@ -452,7 +454,9 @@ final class Window implements View {
 		List<Setting> styling = each instanceof HudModule hud ? hud.styling : List.of();
 
 		for (Setting setting : each.settings) {
-			if (!styling.contains(setting)) {
+			if (setting == each.pictured) {
+				top = pictures(gfx, each, left, top, width, changed);
+			} else if (!styling.contains(setting)) {
 				top = row(gfx, setting, left, top, width, changed);
 			}
 		}
@@ -530,7 +534,42 @@ final class Window implements View {
 		return top + tall + GAP;
 	}
 
-	/** Alle zehn Stile, gezeichnet mit der echten Anzeige. */
+	/** Auswahl aus kleinen Bildern, etwa die Formen des Logos. */
+	private int pictures(Gfx gfx, Module each, int left, int top, int width, Action changed) {
+		Setting.Choice choice = each.pictured;
+		int columns = 6;
+		int wide = (width - (columns - 1) * GAP) / columns;
+		int tall = 44;
+
+		for (int i = 0; i < choice.keys.length; i++) {
+			int index = i;
+			int x = left + i % columns * (wide + GAP);
+			int y = top + i / columns * (tall + GAP);
+
+			if (!seen(y, tall)) {
+				continue;
+			}
+
+			boolean selected = i == choice.index;
+			boolean hovered = over(x, y, wide, tall);
+			Ui.sprite(gfx, hovered || selected ? "soft_hover" : "soft", x, y, wide, tall);
+
+			if (selected) {
+				Ui.sprite(gfx, "ring_on", x, y, wide, tall);
+			}
+
+			each.picture(gfx, i, x + wide / 2, y + 17);
+			Ui.center(gfx, choice.names[i].get(), Type.SMALL, x + wide / 2F, y + tall - 8.5F, wide - 6, selected ? Ui.WHITE : Ui.SOFT);
+			hit(x, y, wide, tall, () -> {
+				choice.index = index;
+				changed.run();
+			});
+		}
+
+		return top + (choice.keys.length + columns - 1) / columns * (tall + GAP);
+	}
+
+	/** Alle Stile, gezeichnet mit der echten Anzeige. */
 	private int gallery(Gfx gfx, HudModule hud, int left, int top, int width, int chosen, java.util.function.IntConsumer choose) {
 		Look[] looks = Look.values();
 		int wide = (width - 4 * GAP) / 5;
@@ -551,8 +590,20 @@ final class Window implements View {
 			Ui.picture(gfx, "textures/gui/ui/theme_" + Theme.current().key + ".png", 512, 320, x, y, wide, tall, hovered || selected ? 0.05F : 0.3F);
 			int before = hud.style.index;
 			hud.style.index = i;
-			fit(gfx, hud, x, y, wide, tall - 13, hovered ? 1.12F : 1F);
-			hud.style.index = before;
+
+			// Die Schrift von Minecraft ist breiter, dafür muss die Anzeige neu rechnen.
+			if (looks[i].pixel != looks[before].pixel) {
+				HudModule.still = true;
+				hud.prepare(true);
+				fit(gfx, hud, x, y, wide, tall - 13, hovered ? 1.12F : 1F);
+				hud.style.index = before;
+				hud.prepare(true);
+				HudModule.still = false;
+			} else {
+				fit(gfx, hud, x, y, wide, tall - 13, hovered ? 1.12F : 1F);
+				hud.style.index = before;
+			}
+
 			Ui.sprite(gfx, selected ? "ring_on" : hovered ? "ring_hover" : "ring", x, y, wide, tall);
 			Label name = Label.of(looks[i].title.get(), Type.SMALL);
 			Ui.sprite(gfx, selected ? "tag" : "hud", x + (wide - name.width) / 2 - 5, y + tall - 14, name.width + 10, 11);
@@ -560,7 +611,7 @@ final class Window implements View {
 			hit(x, y, wide, tall, () -> choose.accept(index));
 		}
 
-		return top + 2 * (tall + GAP);
+		return top + (looks.length + 4) / 5 * (tall + GAP);
 	}
 
 	/** Mittig in eine Fläche, höchstens so groß wie {@code most}. */
@@ -574,7 +625,7 @@ final class Window implements View {
 	private void sample(HudModule hud) {
 		if (System.nanoTime() - this.sampled > 100_000_000L) {
 			this.sampled = System.nanoTime();
-			hud.sample();
+			hud.prepare(true);
 		}
 	}
 
@@ -966,12 +1017,14 @@ final class Window implements View {
 			Config.shadow = this.shadow.on;
 			Config.notifications = this.notifications.on;
 			Config.animations = this.animations.on;
+			Config.pauseButton = this.pause.on;
 			Config.touch();
 		};
 		top = row(gfx, this.background, left, top, width, changed);
 		top = row(gfx, this.shadow, left, top, width, changed);
 		top = row(gfx, this.notifications, left, top, width, changed);
-		return row(gfx, this.animations, left, top, width, changed);
+		top = row(gfx, this.animations, left, top, width, changed);
+		return row(gfx, this.pause, left, top, width, changed);
 	}
 
 	// ---------------------------------------------------------------- Wegpunkte

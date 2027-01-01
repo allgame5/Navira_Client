@@ -7,17 +7,17 @@ Der Client ist eine eigenständige Mod. Liegt [NaviraCORE](https://github.com/al
 
 ## Herunterladen
 
-[**NaviraCLIENT.jar** unter Releases](https://github.com/allgame5/Navira_Client/releases/latest) holen und in den Ordner `mods` legen. Im Spiel öffnet die **rechte Umschalttaste** das Menü.
+[**NaviraCLIENT.jar** unter Releases](https://github.com/allgame5/Navira_Client/releases/latest) holen und in den Ordner `mods` legen. Im Spiel öffnet die **rechte Umschalttaste** das Menü, im ESC-Menü der Knopf **Navira Client**.
 
 ## Funktionen
 
 | Bereich | Enthalten |
 | --- | --- |
-| HUD | FPS, CPS, Tastenanzeige, Rüstung, Trankeffekte, Koordinaten, Ping, Geschwindigkeit, Uhrzeit, Himmelsrichtung, Arbeitsspeicher, Haltbarkeit |
+| HUD | FPS, CPS, Tastenanzeige, Rüstung, Trankeffekte, Koordinaten, Ping, Geschwindigkeit, Uhrzeit, Himmelsrichtung, Arbeitsspeicher, Haltbarkeit, Tag und Zeit, Spielzeit, Biom, Server, Spieler online, Lichtlevel, Blickwinkel, Chunk, Hunger und Sättigung, Erfahrung, Totem-Zähler, Inventar |
 | PvP | Trefferfarbe, Combo-Zähler, Schadensanzeige, Fadenkreuz, Reichweite, Angriffs-Abklingzeit, Trefferklang, Ziel-Anzeige, Kill-Zähler, Pfeilzähler |
-| Optik | Fullbright, Namensschilder, Navira-Logo bei allen, die auch mit dem Client spielen, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel |
-| Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler |
-| Aussehen | Zehn Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
+| Optik | Fullbright, Namensschilder, Navira-Logo bei allen, die auch mit dem Client spielen, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel, Ruhige Kamera, Aufgeräumtes HUD |
+| Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler, Dauersprint, Dauerschleichen, Lebenswarnung, Stoppuhr, Koordinaten kopieren, Sofort wiederbeleben |
+| Aussehen | Zwanzig Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell, Vanilla, Inventar, Tooltip, Weich, Kopfleiste, Ecken, Glut, Gold, Eis, Mitternacht. Die drei Vanilla-Stile benutzen auch die Schrift von Minecraft. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
 | Client | Menü mit Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
 
 Design und Einstellungen gelten in jeder Instanz auf diesem PC, mit NaviraCORE auch auf anderen.
@@ -27,7 +27,7 @@ Design und Einstellungen gelten in jeder Instanz auf diesem PC, mit NaviraCORE a
 - **Menü:** Schalter an der Karte oder Rechtsklick schaltet um, ein Klick auf die Karte öffnet die Einstellungen. Einfach lostippen sucht.
 - **HUD-Editor:** ziehen verschiebt, die vier Ecken oder das Mausrad ändern die Größe. Ein Klick zeigt eine Leiste mit Stil, Größe, Einstellungen, Zurücksetzen und Ausschalten. Rechtsklick öffnet die Einstellungen, `Tab` wechselt den Stil, `Entf` schaltet aus, Pfeiltasten verschieben fein.
 - **Stil für alle:** Seite „Design“ im Menü.
-- **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, linke Alt-Taste Freelook (nur wenn eingeschaltet).
+- **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, linke Alt-Taste Freelook, `K` Stoppuhr, `O` Koordinaten kopieren (die letzten drei nur wenn eingeschaltet).
 
 Befehle im Chat gehen nie an den Server:
 
@@ -48,7 +48,7 @@ Befehle im Chat gehen nie an den Server:
 ## Gut zu wissen
 
 - **Navira-Logo:** Auf einem Server fragt die Mod alle 30 Sekunden den Server von [NaviraCORE](https://github.com/allgame5/NaviraCORE), wer gerade mit Navira spielt, und meldet sich selbst dort. Der bekommt Name und UUID deines Minecraft-Kontos, aber nicht, wo du spielst oder wen du siehst. Der Schalter „Anderen zeigen, dass ich Navira nutze“ blendet dein Logo bei allen aus. Ist die ganze Funktion aus, gibt es keine Verbindung. Auf Servern ohne echte Minecraft-Konten sind andere Spieler nicht zu erkennen.
-- Manche Server verbieten einzelne Funktionen, zum Beispiel Freelook, Wegpunkte oder Auto Text. Halte dich an ihre Regeln.
+- Manche Server verbieten einzelne Funktionen, zum Beispiel Freelook, Wegpunkte, Auto Text oder Dauersprint. Halte dich an ihre Regeln.
 - Flügel, Tageszeit, Wetter und Namensschilder siehst nur du.
 - Die Linienbreite der Block-Markierung wirkt ab Minecraft 1.21.11.
 
@@ -59,7 +59,7 @@ Jeder Push auf `main` startet **Actions → Mod bauen**: alle Versionen bauen, i
 - `mod/core` – alles, was ohne Minecraft auskommt: Funktionen, Menü, Einstellungen
 - `mod/adapter` – die Verbindung zu Minecraft. Unterschiede stehen als `//#if MC >= 260000` im Code
 - `mod/versions.json` – Liste der gebauten Versionen
-- `tools/icons.py` – zeichnet Symbole, Flächen, die zehn Stile und Flügel
+- `tools/icons.py` – zeichnet Symbole, Flächen, die zwanzig Stile, die Logos und Flügel
 - `tools/vorschau` – zeichnet Menü und HUD ohne Minecraft in Bilddateien
 - **Actions → Namen nachsehen** listet auf, wie Klassen und Methoden in jeder Version heißen, für neue Minecraft-Versionen
 

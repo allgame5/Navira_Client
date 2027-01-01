@@ -47,14 +47,21 @@ public final class Hooks {
 	public static boolean nametagHealth;
 	public static boolean nametagOwn;
 
-	/** Zeichen des Navira-Logos in der Schrift „badge“, leer: ausgeschaltet. */
-	public static String badge = "";
+	/** Form des Navira-Logos, -1: ausgeschaltet. Die Bilder stehen in der Schrift „badge“. */
+	public static int badge = -1;
+	/** Ob auf der Form noch das weiße N liegt. */
+	public static boolean badgeLetter;
 	public static int badgeColor;
 	public static boolean badgeAfter;
 	public static boolean badgeTab;
 	public static boolean badgeName;
 	/** Ob man selbst ein Logo hat. */
 	public static boolean badgeOwn;
+
+	/** Das Wackeln der Kamera bei Schaden weglassen. */
+	public static boolean noHurtCam;
+	public static boolean hideScoreboard;
+	public static boolean hideBossBar;
 
 	public static boolean crosshair;
 	/** Die Symbole aktiver Effekte oben rechts weglassen. */
@@ -69,6 +76,11 @@ public final class Hooks {
 	public static int chatHistory = 100;
 
 	private Hooks() {
+	}
+
+	/** Farbe des N auf dem Logo: weiß, auf sehr hellen Farben dunkel. */
+	public static int letter(int argb) {
+		return 0.3F * (argb >> 16 & 255) + 0.59F * (argb >> 8 & 255) + 0.11F * (argb & 255) > 205F ? 0xFF1B2233 : 0xFFFFFFFF;
 	}
 
 	/** Zählt eine Mausbewegung auf die freie Kamera statt auf den Spieler. */

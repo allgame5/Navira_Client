@@ -64,7 +64,7 @@ public final class Vorschau implements Game, Gfx {
 		Client.testAll(true); Client.testStyles();
 		((HudModule) Client.module("keystrokes")).style.index = 3; ((HudModule) Client.module("potions")).style.index = 1;
 		for (int i = 0; i < 30; i++) { Combat.sinceReach = 0; Client.tick(); Combat.combo = 4; }
-		Client.MODULES.forEach(m -> { if (m instanceof HudModule h) h.sample(); });
+		Client.MODULES.forEach(m -> { if (m instanceof HudModule h) h.prepare(true); });
 		Window.open = null;
 		v.shot(out, "hud-stile", null);
 		HudModule c = (HudModule) Client.module("coordinates");
@@ -76,6 +76,11 @@ public final class Vorschau implements Game, Gfx {
 		e.click(l - 2, t - 2, 0); e.frame(v, r - c.fullWidth() * 1.5F, b - 10); e.release();
 		System.out.println("Ecke oben links: " + c.scale + " % (soll 150), unten rechts " + (c.left(W) + c.shownWidth() - r) + "/" + (c.top(H) + c.shownHeight() - b) + " (soll 0/0)");
 		c.resetPlace(); HudEditor.open = null;
+		for (int part = 0; part < 2; part++) {
+			for (Module m : Client.MODULES) if (m instanceof HudModule h) h.style.index = 10 * (1 - part) + h.style.index % 10;
+			Client.MODULES.forEach(m -> { if (m instanceof HudModule h) h.prepare(true); });
+			if (part == 0) v.shot(out, "hud-stile2", null);
+		}
 		w = new Window(); v.frame(w); w.typed("zeit");
 		v.shot(out, "menu-suche", w);
 		Config.finish();
@@ -118,7 +123,8 @@ public final class Vorschau implements Game, Gfx {
 	}
 
 	Font font(Type type) {
-		float size = switch (type) { case TINY -> 6F; case SMALL -> 7F; case NORMAL -> 8.5F; case HEAD -> 11F; case TITLE -> 15F; };
+		float size = switch (type) { case TINY -> 6F; case SMALL -> 7F; case NORMAL -> 8.5F; case HEAD -> 11F; case TITLE -> 15F; case PIXEL -> 9F; };
+		if (type == Type.PIXEL) return new Font(Font.MONOSPACED, Font.BOLD, 9);
 		return base.deriveFont(Map.of(TextAttribute.SIZE, size));
 	}
 
@@ -180,6 +186,15 @@ public final class Vorschau implements Game, Gfx {
 	@Override public String worldName() { return ""; }
 	@Override public String dimension() { return "minecraft:overworld"; }
 	@Override public boolean playerList() { return false; }
+	@Override public long dayTime() { return 11 * 24000L + 8600; }
+	@Override public int light() { return 11; }
+	@Override public int food() { return 17; }
+	@Override public float saturation() { return 5.2F; }
+	@Override public int level() { return 27; }
+	@Override public float experience() { return 0.64F; }
+	@Override public int players() { return 42; }
+	@Override public void hold(int action, boolean down) { }
+	@Override public void respawn() { }
 	@Override public String biome() { return "Verschneite Ebene"; }
 	@Override public double x() { return 128.4; }
 	@Override public double y() { return 71; }

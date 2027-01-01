@@ -47,6 +47,8 @@ final class Config {
 	static boolean shadow;
 	static boolean notifications = true;
 	static boolean animations = true;
+	/** Knopf im Pausemenü. */
+	static boolean pauseButton = true;
 
 	static String profile = FIRST;
 	static final List<String> PROFILES = new ArrayList<>();
@@ -86,6 +88,7 @@ final class Config {
 		shadow = FILE.flag("shadow", false);
 		notifications = FILE.flag("notifications", true);
 		animations = FILE.flag("animations", true);
+		pauseButton = FILE.flag("pause", true);
 		loadProfile();
 	}
 
@@ -181,6 +184,7 @@ final class Config {
 		write.put("shadow", shadow);
 		write.put("notifications", notifications);
 		write.put("animations", animations);
+		write.put("pause", pauseButton);
 		later(() -> FILE.put(write));
 	}
 

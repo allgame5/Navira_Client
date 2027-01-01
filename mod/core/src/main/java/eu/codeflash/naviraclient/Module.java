@@ -130,6 +130,13 @@ public abstract class Module {
 		return setting;
 	}
 
+	/** Auswahl, die das Menü als Bilder zeigt, oder {@code null}. */
+	Setting.Choice pictured;
+
+	/** Zeichnet eine Möglichkeit von {@link #pictured} in die Mitte einer Kachel. */
+	void picture(Gfx gfx, int index, int centerX, int centerY) {
+	}
+
 	/** Hat in den Einstellungen eine eigene Vorschau. */
 	boolean previews;
 

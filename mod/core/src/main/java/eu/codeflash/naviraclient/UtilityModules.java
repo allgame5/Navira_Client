@@ -23,6 +23,210 @@ final class UtilityModules {
 		modules.add(ZOOM);
 		modules.add(new Freelook());
 		modules.add(new ItemCounter());
+		modules.add(new Hold(true));
+		modules.add(new Hold(false));
+		modules.add(new LowHealth());
+		modules.add(new Stopwatch());
+		modules.add(new CopyCoordinates());
+		modules.add(new Respawn());
+	}
+
+	/** Dauerhaft sprinten oder schleichen, ohne die Taste zu halten. */
+	private static final class Hold extends HudModule {
+		private final Setting.Toggle show = toggle("show", "Anzeige im HUD", "Show in HUD", true);
+		private final int action;
+		private Label text;
+
+		Hold(boolean sprint) {
+			super(sprint ? "togglesprint" : "togglesneak", Category.UTILITY, sprint ? Icon.RUN : Icon.DOWN, false, 0, 2, 6, sprint ? -118 : -102, sprint ? T.of("Dauersprint", "Toggle Sprint") : T.of("Dauerschleichen", "Toggle Sneak"),
+					sprint ? T.of("Immer sprinten. Die Taste schaltet um", "Always sprint. The key switches it") : T.of("Immer schleichen. Die Taste schaltet um", "Always sneak. The key switches it"));
+			this.action = sprint ? Game.SPRINT : Game.SNEAK;
+		}
+
+		@Override
+		void tick() {
+			super.tick();
+
+			// In Menüs lässt Minecraft alle Tasten los, dabei soll es bleiben.
+			if (!Client.game().screenOpen()) {
+				Client.game().hold(this.action, true);
+			}
+		}
+
+		@Override
+		void disabled() {
+			Client.game().hold(this.action, false);
+		}
+
+		@Override
+		void refresh() {
+			this.visible = this.show.on;
+			this.text = Label.update(this.text, this.action == Game.SPRINT ? T.t("Sprint", "Sprint") : T.t("Schleichen", "Sneak"), Type.NORMAL);
+			this.width = 2 * PAD + 12 + this.text.width;
+		}
+
+		@Override
+		void sample() {
+			refresh();
+			this.visible = true;
+		}
+
+		@Override
+		void paint(Gfx gfx) {
+			icon(gfx, this.icon, PAD - 1, 3, 8, accent());
+			write(gfx, this.text, PAD + 11, ROW / 2F, Ui.INK);
+		}
+	}
+
+	private static final class LowHealth extends HudModule {
+		private final Setting.Slider limit = slider("limit", "Warnen unter", "Warn below", 2, 16, 1, 7, value -> value / 2 + (value % 2 == 0 ? "" : T.t(",5", ".5")) + T.t(" Herzen", " hearts"));
+		private final Setting.Toggle hunger = toggle("hunger", "Auch bei Hunger", "Also when hungry", true);
+		private final Setting.Toggle sound = toggle("sound", "Herzschlag", "Heartbeat", true);
+		private Label text;
+		private boolean food;
+		private int beat;
+
+		LowHealth() {
+			super("lowhealth", Category.UTILITY, Icon.HEART, false, 1, 1, 0, -40, T.of("Lebenswarnung", "Low Health Warning"), T.of("Warnt bei wenig Leben oder Hunger", "Warns when health or food is low"));
+		}
+
+		@Override
+		void tick() {
+			super.tick();
+
+			if (this.visible && !this.food && this.sound.on && --this.beat <= 0) {
+				this.beat = 20;
+				Client.game().sound("entity.warden.heartbeat", 0.8F, 1.1F);
+				bump();
+			}
+		}
+
+		@Override
+		void refresh() {
+			float health = Client.game().health();
+			boolean low = health > 0F && health < this.limit.number;
+			this.food = !low && this.hunger.on && health > 0F && Client.game().food() <= 6;
+			this.visible = low || this.food;
+
+			if (this.visible) {
+				show(this.food ? T.t("Du hast Hunger", "You are hungry") : T.t("Wenig Leben  ", "Low health  ") + HudModules.decimal(health / 2F, 1));
+			}
+		}
+
+		private void show(String value) {
+			this.text = Label.update(this.text, value, Type.NORMAL);
+			this.width = this.text.width + 26;
+		}
+
+		@Override
+		void sample() {
+			refresh();
+
+			if (!this.visible) {
+				this.visible = true;
+				show(T.t("Wenig Leben  ", "Low health  ") + HudModules.decimal(2.5, 1));
+			}
+		}
+
+		@Override
+		void paint(Gfx gfx) {
+			icon(gfx, this.food ? Icon.APPLE : Icon.HEART, 6, 2, 10, this.food ? Ui.YELLOW : Ui.DANGER);
+			write(gfx, this.text, 20F, ROW / 2F, Ui.INK);
+		}
+	}
+
+	private static final class Stopwatch extends HudModule.Value {
+		private final Setting.Key start = key("start", "Start und Stopp", "Start and stop", "key.keyboard.k");
+		private final Setting.Key clear = key("clear", "Auf null", "Reset to zero", "");
+		private long before;
+		private long since;
+
+		Stopwatch() {
+			super("stopwatch", Category.UTILITY, Icon.TIMER, false, 1, 0, 0, 52, "", false, T.of("Stoppuhr", "Stopwatch"), T.of("Zeit messen auf Tastendruck", "Measure time with a key"));
+		}
+
+		@Override
+		boolean pressed(String key) {
+			if (on() && key.equals(this.start.bound)) {
+				long now = System.nanoTime();
+
+				if (this.since != 0L) {
+					this.before += now - this.since;
+					this.since = 0L;
+				} else {
+					this.since = now;
+				}
+
+				bump();
+				return true;
+			}
+
+			if (on() && key.equals(this.clear.bound)) {
+				this.before = 0L;
+				this.since = this.since == 0L ? 0L : System.nanoTime();
+				return true;
+			}
+
+			return super.pressed(key);
+		}
+
+		@Override
+		String value() {
+			long tenths = (this.before + (this.since == 0L ? 0L : System.nanoTime() - this.since)) / 100_000_000L;
+			long seconds = tenths / 10;
+			return (seconds >= 3600 ? seconds / 3600 + ":" + StatusModules.two(seconds / 60 % 60) : String.valueOf(seconds / 60)) + ":" + StatusModules.two(seconds % 60) + T.t(",", ".") + tenths % 10;
+		}
+
+		@Override
+		int symbolTint() {
+			return this.since == 0L ? Ui.MUTED : Ui.GREEN;
+		}
+	}
+
+	private static final class CopyCoordinates extends Module {
+		private final Setting.Choice format = choice("format", "Format", "Format", "plain", "X Y Z", "X Y Z", "named", "Mit Namen", "Named", "command", "/tp-Befehl", "/tp command");
+		private final Setting.Key copy = key("copy", "Kopieren", "Copy", "key.keyboard.o");
+
+		CopyCoordinates() {
+			super("copycoords", Category.UTILITY, Icon.COPY, false, "", T.of("Koordinaten kopieren", "Copy Coordinates"), T.of("Deine Position auf Tastendruck in die Zwischenablage", "Your position to the clipboard with a key"));
+		}
+
+		@Override
+		boolean pressed(String key) {
+			if (!on() || !key.equals(this.copy.bound)) {
+				return super.pressed(key);
+			}
+
+			Game game = Client.game();
+			long x = (long) Math.floor(game.x()), y = (long) Math.floor(game.y()), z = (long) Math.floor(game.z());
+			String text = this.format.is("named") ? "X: " + x + " Y: " + y + " Z: " + z : (this.format.is("command") ? "/tp @s " : "") + x + " " + y + " " + z;
+			game.setClipboard(text);
+			Notifications.show(Icon.COPY, T.t("Kopiert", "Copied"), text, Theme.current().bright);
+			return true;
+		}
+	}
+
+	private static final class Respawn extends Module {
+		private final Setting.Slider delay = slider("delay", "Wartezeit", "Delay", 0, 10, 1, 1, value -> value + " s");
+		private int dead;
+
+		Respawn() {
+			super("respawn", Category.UTILITY, Icon.REFRESH, false, "", T.of("Sofort wiederbeleben", "Auto Respawn"), T.of("Überspringt den Bildschirm nach dem Tod", "Skips the screen after death"));
+		}
+
+		@Override
+		boolean ticks() {
+			return true;
+		}
+
+		@Override
+		void tick() {
+			if (Client.game().health() > 0F) {
+				this.dead = 0;
+			} else if (++this.dead == this.delay.number * 20 + 5) {
+				Client.game().respawn();
+			}
+		}
 	}
 
 	static final class AutoGg extends Module {

@@ -1,5 +1,7 @@
 package eu.codeflash.naviraclient.mc;
 
+import java.util.List;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import eu.codeflash.naviraclient.Client;
 import eu.codeflash.naviraclient.T;
@@ -23,12 +25,14 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.world.InteractionResult;
 //#if MC >= 260200
 import net.minecraft.world.entity.EntityTypes;
@@ -116,6 +120,10 @@ public final class ClientEntry implements ClientModInitializer {
 			//#endif
 		}
 
+		if (screen instanceof PauseScreen && Client.pauseButton()) {
+			pause(screen);
+		}
+
 		if (screen instanceof DisconnectedScreen) {
 			int seconds = Client.reconnectSeconds();
 
@@ -131,6 +139,39 @@ public final class ClientEntry implements ClientModInitializer {
 		//#else
 		ScreenEvents.afterRender(screen).register((current, graphics, mouseX, mouseY, delta) -> Client.overScreen(GFX.on(graphics)));
 		//#endif
+	}
+
+	/**
+	 * Knopf zum Menü über „Verlassen“, alles darunter rückt nach. NaviraMENUS ordnet ihn selbst in sein Raster ein.
+	 * Mit F3 + Esc pausiert das Spiel ohne Knöpfe, dann kommt auch keiner dazu.
+	 */
+	private void pause(Screen screen) {
+		//#if MC >= 260000
+		List<AbstractWidget> widgets = Screens.getWidgets(screen);
+		//#else
+		List<AbstractWidget> widgets = Screens.getButtons(screen);
+		//#endif
+		AbstractWidget leave = null;
+
+		for (AbstractWidget widget : widgets) {
+			if (widget.getMessage().getContents() instanceof TranslatableContents contents && (contents.getKey().equals("menu.returnToMenu") || contents.getKey().equals("menu.disconnect"))) {
+				leave = widget;
+			}
+		}
+
+		if (leave == null) {
+			return;
+		}
+
+		int top = leave.getY();
+
+		for (AbstractWidget widget : widgets) {
+			if (widget.getY() >= top) {
+				widget.setY(widget.getY() + 24);
+			}
+		}
+
+		widgets.add(Button.builder(Component.literal("Navira Client"), pressed -> this.requested = true).bounds(leave.getX(), top, leave.getWidth(), 20).build());
 	}
 
 	/** Knopf mit Countdown. Ein Klick hält ihn an. */

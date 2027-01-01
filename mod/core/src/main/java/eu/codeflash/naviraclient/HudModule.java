@@ -17,6 +17,8 @@ abstract class HudModule extends Module {
 	private static Look look = Look.NAVIRA;
 	private static int accent = 0xFFFFFFFF;
 	private static float opacity = 1F;
+	/** Beim Zeichnen der Auswahl: Verlaufskurven laufen nicht weiter. */
+	static boolean still;
 
 	/** Bezugspunkt: 0 links oder oben, 1 Mitte, 2 rechts oder unten. So bleibt die Anzeige bei jeder Fenstergröße am Rand. */
 	int anchorX, anchorY;
@@ -161,6 +163,19 @@ abstract class HudModule extends Module {
 		refresh();
 	}
 
+	/** Aktualisiert die Texte in der Schrift des gewählten Stils. {@code example}: notfalls mit Beispielwerten. */
+	final void prepare(boolean example) {
+		Label.pixel = look().pixel;
+
+		if (example) {
+			sample();
+		} else {
+			refresh();
+		}
+
+		Label.pixel = false;
+	}
+
 	/** Kurz größer werden, etwa bei einem neuen Treffer. */
 	final void bump() {
 		this.pulse = 1F;
@@ -187,7 +202,7 @@ abstract class HudModule extends Module {
 	void tick() {
 		if (--this.wait <= 0) {
 			this.wait = every();
-			refresh();
+			prepare(false);
 		}
 	}
 
@@ -227,6 +242,12 @@ abstract class HudModule extends Module {
 	/** Fläche und Inhalt ab 0/0, ohne Platz, Größe und Bewegung. */
 	final void render(Gfx gfx) {
 		look = look();
+		Label.pixel = look.pixel;
+		surface(gfx);
+		Label.pixel = false;
+	}
+
+	private void surface(Gfx gfx) {
 		accent = this.tone.argb();
 		opacity = this.cover.number / 100F * Config.background / 100F;
 
@@ -379,9 +400,12 @@ abstract class HudModule extends Module {
 			if (this.curve != null && this.curve.on) {
 				this.width = Math.max(this.width, 2 * PAD + 2 * POINTS);
 				this.height = ROW + CURVE + 3;
-				this.history[this.next] = number();
-				this.next = (this.next + 1) % POINTS;
-				this.filled = Math.min(POINTS, this.filled + 1);
+				if (!still) {
+					this.history[this.next] = number();
+					this.next = (this.next + 1) % POINTS;
+					this.filled = Math.min(POINTS, this.filled + 1);
+				}
+
 				this.highest = 0F;
 
 				for (float point : this.history) {

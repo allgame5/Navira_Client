@@ -1,12 +1,11 @@
-Navira-Logo neben dem Namen.
+Neue Logos, doppelt so viele Stile und 20 neue Funktionen.
 
-- Wer gerade mit dem Navira Client spielt, bekommt das N in der Spielerliste (Tab) und über dem Kopf
-- Einstellbar unter Optik → Navira-Logo: vier Formen, Farbe, vor oder hinter dem Namen, Tab und Namensschild getrennt
-- Mit „Anderen zeigen, dass ich Navira nutze“ entscheidest du, ob andere dein Logo sehen
+- **Navira-Logo neu gezeichnet:** zwölf Formen zum Anklicken, zum Beispiel Kachel, Schild, Krone, Diamant und Vanilla, alle in jeder Farbe. Scharf bei jeder GUI-Größe
+- **Zehn neue Stile:** Vanilla, Inventar und Tooltip mit der Schrift von Minecraft, dazu Weich, Kopfleiste, Ecken, Glut, Gold, Eis und Mitternacht
+- **Knopf „Navira Client“ im ESC-Menü**, auch zusammen mit NaviraMENUS. Abschaltbar auf der Seite „Design“
+- **Neue Anzeigen:** Tag und Zeit, Spielzeit, Biom, Server, Spieler online, Lichtlevel, Blickwinkel, Chunk, Hunger und Sättigung, Erfahrung, Totem-Zähler, Inventar
+- **Neue Helfer:** Dauersprint, Dauerschleichen, Lebenswarnung, Stoppuhr, Koordinaten kopieren, Sofort wiederbeleben, Ruhige Kamera, Aufgeräumtes HUD
 
-- Der Client läuft jetzt auch allein, ohne NaviraCORE. Liegt sie daneben, klinkt er sich von selbst ein
-- Kompass und andere Anzeigen oben in der Mitte verschwinden, solange die Spielerliste offen ist
+Deine Einstellungen bleiben erhalten. Nur das Logo startet mit der neuen Kachel, wenn du es nie umgestellt hattest.
 
-Um andere Navira-Spieler zu erkennen, braucht es [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest) ab 1.1.0.
-
-Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric und die Fabric API, NaviraCORE ist empfohlen.
+Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric und die Fabric API, [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest) ist empfohlen.

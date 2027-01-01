@@ -19,6 +19,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 //#endif
 abstract class HudMixin {
+	@Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
+	private void navira$scoreboard(CallbackInfo ci) {
+		if (Hooks.hideScoreboard) {
+			ci.cancel();
+		}
+	}
+
+	//#if MC >= 12106
+	//#if MC >= 260000
+	@Inject(method = "extractBossOverlay", at = @At("HEAD"), cancellable = true)
+	//#else
+	@Inject(method = "renderBossOverlay", at = @At("HEAD"), cancellable = true)
+	//#endif
+	private void navira$boss(CallbackInfo ci) {
+		if (Hooks.hideBossBar) {
+			ci.cancel();
+		}
+	}
+	//#endif
+
 	//#if MC >= 260000
 	@Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
 	//#else

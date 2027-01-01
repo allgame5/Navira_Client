@@ -65,7 +65,7 @@ final class HudEditor implements View {
 
 		if (now - this.refreshed > 100_000_000L) {
 			this.refreshed = now;
-			modules.forEach(HudModule::sample);
+			modules.forEach(module -> module.prepare(true));
 		}
 
 		if (this.corner >= 0) {

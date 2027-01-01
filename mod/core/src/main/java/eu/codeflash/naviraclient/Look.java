@@ -16,7 +16,17 @@ enum Look {
 	PILL("Pille", "Pill", true, true, 0, 3, 3, false),
 	MINIMAL("Minimal", "Minimal", false, true, 0, 0, 0, true),
 	CYBER("Cyber", "Cyber", true, true, 0, 2, 2, false),
-	LIGHT("Hell", "Light", true, false, 4, 1, 1, false);
+	LIGHT("Hell", "Light", true, false, 4, 1, 1, false),
+	VANILLA("Vanilla", "Vanilla", true, false, 0, 0, 0, true),
+	INVENTORY("Inventar", "Inventory", true, false, 0, 1, 1, false),
+	TOOLTIP("Tooltip", "Tooltip", true, false, 0, 1, 1, true),
+	SOFT("Weich", "Soft", true, false, 4, 1, 1, false),
+	TOPBAR("Kopfleiste", "Top Bar", true, true, 0, 0, 0, false),
+	CORNERS("Ecken", "Corners", true, true, 0, 1, 1, true),
+	GLOW("Glut", "Glow", true, true, 0, 1, 1, false),
+	GOLD("Gold", "Gold", true, false, 0, 1, 1, false),
+	ICE("Eis", "Ice", true, false, 0, 1, 1, true),
+	MIDNIGHT("Mitternacht", "Midnight", true, false, 0, 1, 1, false);
 
 	private static final int SHEET_WIDTH = 128;
 	private static final int LAYER = 70;
@@ -34,6 +44,10 @@ enum Look {
 	final int left, right;
 	/** Text braucht einen Schatten, weil die Fläche durchsichtig ist. */
 	final boolean shadow;
+	/** Sieht aus wie Minecraft selbst, auch die Schrift. */
+	final boolean pixel;
+	/** Helle Fläche mit dunkler Schrift. */
+	final boolean bright;
 
 	Look(String german, String english, boolean base, boolean accented, int outset, int left, int right, boolean shadow) {
 		this.title = T.of(german, english);
@@ -43,6 +57,8 @@ enum Look {
 		this.left = left;
 		this.right = right;
 		this.shadow = shadow;
+		this.pixel = this.key.equals("vanilla") || this.key.equals("inventory") || this.key.equals("tooltip");
+		this.bright = this.key.equals("light") || this.key.equals("inventory");
 	}
 
 	static String[] options() {
@@ -118,9 +134,9 @@ enum Look {
 		int rgb = argb & 0xFFFFFF;
 		int alpha = argb & 0xFF000000;
 
-		if (this == LIGHT) {
+		if (this.bright) {
 			if (rgb == (Ui.INK & 0xFFFFFF) || rgb == 0xFFFFFF) {
-				return alpha | 0x161B26;
+				return alpha | (this.pixel ? 0x3F3F3F : 0x161B26);
 			}
 
 			if (rgb == (Ui.MUTED & 0xFFFFFF)) {
@@ -138,6 +154,10 @@ enum Look {
 		// Ohne dunklen Grund braucht auch die Beschriftung mehr Kraft.
 		if (this.shadow && rgb == (Ui.MUTED & 0xFFFFFF)) {
 			return alpha | 0xE2E8F4;
+		}
+
+		if (this == ICE && rgb == (accent & 0xFFFFFF)) {
+			return alpha | 0xFFFFFF;
 		}
 
 		if (this == GRADIENT) {
@@ -159,6 +179,6 @@ enum Look {
 	}
 
 	int track() {
-		return this == LIGHT ? 0x24101318 : this == GRADIENT ? 0x40000000 : 0x2BFFFFFF;
+		return this.bright ? 0x24101318 : this == GRADIENT ? 0x40000000 : 0x2BFFFFFF;
 	}
 }

@@ -49,6 +49,7 @@ public final class Client {
 		game = with;
 		T.language(game.german());
 		HudModules.add(MODULES);
+		StatusModules.add(MODULES);
 		PvpModules.add(MODULES);
 		VisualModules.add(MODULES);
 		UtilityModules.add(MODULES);
@@ -246,12 +247,17 @@ public final class Client {
 		}
 	}
 
+	/** Ob das Pausemenü einen Knopf zum Menü bekommt. */
+	public static boolean pauseButton() {
+		return ready && Config.pauseButton;
+	}
+
 	/** Anzeigen, die in Menü oder Editor Beispiele zeigten, bekommen wieder echte Werte. */
 	static void refreshDisplays() {
 		for (Module module : MODULES) {
 			if (module instanceof HudModule display) {
 				if (inWorld && module.on() && game.inWorld()) {
-					display.refresh();
+					display.prepare(false);
 				}
 			}
 		}
@@ -349,6 +355,11 @@ public final class Client {
 		}
 	}
 
+	/** Für den automatischen Test: schaltet eine einzelne Funktion ein. */
+	public static void testModule(String id) {
+		set(module(id), true);
+	}
+
 	public static int testCombo() {
 		return Combat.combo;
 	}
@@ -360,7 +371,8 @@ public final class Client {
 	/** Für den automatischen Test: alles an oder zurück auf den Anfang. */
 	public static void testAll(boolean on) {
 		for (Module module : MODULES) {
-			module.switchTo(on || module.initial);
+			// Geduckt wäre auf den Bildern das Namensschild kaum zu sehen.
+			module.switchTo(on && !module.id.equals("togglesneak") || module.initial);
 		}
 
 		rebuild();

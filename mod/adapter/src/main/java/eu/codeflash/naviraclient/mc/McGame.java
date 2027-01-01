@@ -49,6 +49,7 @@ import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -90,7 +91,7 @@ final class McGame implements Game {
 	}
 
 	static ItemStack stack(int slot) {
-		return MC.player == null ? ItemStack.EMPTY : MC.player.getItemBySlot(SLOTS[slot]);
+		return MC.player == null ? ItemStack.EMPTY : slot >= INVENTORY ? MC.player.getInventory().getItem(slot - INVENTORY) : MC.player.getItemBySlot(SLOTS[slot]);
 	}
 
 	static ItemStack stack(String id) {
@@ -283,6 +284,63 @@ final class McGame implements Game {
 		}
 
 		return this.biomeName;
+	}
+
+	@Override
+	public long dayTime() {
+		//#if MC >= 260000
+		return MC.level == null ? 0L : MC.level.getOverworldClockTime();
+		//#else
+		return MC.level == null ? 0L : MC.level.getDayTime();
+		//#endif
+	}
+
+	@Override
+	public int light() {
+		return MC.level == null || MC.player == null ? 15 : MC.level.getBrightness(LightLayer.BLOCK, MC.player.blockPosition());
+	}
+
+	@Override
+	public int food() {
+		return MC.player == null ? 20 : MC.player.getFoodData().getFoodLevel();
+	}
+
+	@Override
+	public float saturation() {
+		return MC.player == null ? 5F : MC.player.getFoodData().getSaturationLevel();
+	}
+
+	@Override
+	public int level() {
+		return MC.player == null ? 0 : MC.player.experienceLevel;
+	}
+
+	@Override
+	public float experience() {
+		return MC.player == null ? 0F : MC.player.experienceProgress;
+	}
+
+	@Override
+	public int players() {
+		return MC.getConnection() == null || MC.hasSingleplayerServer() ? -1 : MC.getConnection().getListedOnlinePlayers().size();
+	}
+
+	@Override
+	public void hold(int action, boolean down) {
+		KeyMapping key = action == SPRINT ? MC.options.keySprint : MC.options.keyShift;
+		boolean switches = (action == SPRINT ? MC.options.toggleSprint() : MC.options.toggleCrouch()).get();
+
+		// Steht die Taste in den Optionen auf „Umschalten“, wechselt jedes Drücken den Zustand.
+		if (key.isDown() != down) {
+			key.setDown(switches || down);
+		}
+	}
+
+	@Override
+	public void respawn() {
+		if (MC.player != null && MC.player.isDeadOrDying()) {
+			MC.player.respawn();
+		}
 	}
 
 	@Override

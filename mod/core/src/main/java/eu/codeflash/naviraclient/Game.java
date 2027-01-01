@@ -5,7 +5,9 @@ import java.nio.file.Path;
 /** Alles, was der Kern von Minecraft wissen oder auslösen will. Kommt ohne Minecraft-Klassen aus. */
 public interface Game {
 	int HEAD = 0, CHEST = 1, LEGS = 2, FEET = 3, MAIN_HAND = 4, OFF_HAND = 5;
-	int FORWARD = 0, LEFT = 1, BACK = 2, RIGHT = 3, JUMP = 4, SNEAK = 5, ATTACK = 6, USE = 7;
+	int FORWARD = 0, LEFT = 1, BACK = 2, RIGHT = 3, JUMP = 4, SNEAK = 5, ATTACK = 6, USE = 7, SPRINT = 8;
+	/** Plätze im Inventar: {@code INVENTORY + Nummer}, 0 bis 8 ist die Hotbar. */
+	int INVENTORY = 100;
 
 	/** Ein Effekt für die Anzeige. */
 	final class Effect {
@@ -70,6 +72,25 @@ public interface Game {
 	/** Name des Bioms in der Sprache des Spiels. */
 	String biome();
 
+	/** Tageszeit der Welt in Ticks, ein Tag hat 24000. */
+	long dayTime();
+
+	/** Licht von Blöcken am Standort, 0 bis 15. Bei 0 können Monster entstehen. */
+	int light();
+
+	/** 0 bis 20, zwei Punkte sind eine Keule. */
+	int food();
+
+	float saturation();
+
+	int level();
+
+	/** Fortschritt bis zum nächsten Level, 0 bis 1. */
+	float experience();
+
+	/** Spieler auf dem Server, -1 im Einzelspieler. */
+	int players();
+
 	double x();
 
 	double y();
@@ -92,6 +113,12 @@ public interface Game {
 	boolean crosshair();
 
 	boolean held(int action);
+
+	/** Hält {@link #SPRINT} oder {@link #SNEAK} gedrückt oder lässt die Taste los. */
+	void hold(int action, boolean down);
+
+	/** Wiederbeleben, wie der Knopf nach dem Tod. */
+	void respawn();
 
 	// Gegenstände und Effekte
 	boolean hasItem(int slot);
