@@ -1,11 +1,13 @@
-Neue Logos, doppelt so viele Stile und 20 neue Funktionen.
+Neues Menü, 37 neue Funktionen (jetzt genau 100) und Freundschaftsanfragen direkt aus dem Spiel.
 
-- **Navira-Logo neu gezeichnet:** zwölf Formen zum Anklicken, zum Beispiel Kachel, Schild, Krone, Diamant und Vanilla, alle in jeder Farbe. Scharf bei jeder GUI-Größe
-- **Zehn neue Stile:** Vanilla, Inventar und Tooltip mit der Schrift von Minecraft, dazu Weich, Kopfleiste, Ecken, Glut, Gold, Eis und Mitternacht
-- **Knopf „Navira Client“ im ESC-Menü**, auch zusammen mit NaviraMENUS. Abschaltbar auf der Seite „Design“
-- **Neue Anzeigen:** Tag und Zeit, Spielzeit, Biom, Server, Spieler online, Lichtlevel, Blickwinkel, Chunk, Hunger und Sättigung, Erfahrung, Totem-Zähler, Inventar
-- **Neue Helfer:** Dauersprint, Dauerschleichen, Lebenswarnung, Stoppuhr, Koordinaten kopieren, Sofort wiederbeleben, Ruhige Kamera, Aufgeräumtes HUD
+- **Neues Menü:** Startseite mit Favoriten und fertigen Paketen für PvP, Survival, Bauen und Minimal. Dazu Filter, drei Spalten und Einstellungen in Reitern mit Vorschau, die immer sichtbar bleibt
+- **Freundschaftsanfragen über [NaviraSOCIALS](https://github.com/allgame5/NaviraSOCIALS/releases/latest):** Spieler ansehen und `G` drücken, auf der neuen Seite „Spieler“ anklicken oder `.friend Name` schreiben. Freunde sind über dem Kopf und im Tab farbig
+- **Logo und Name:** sitzen enger zusammen. Das Logo steht auch im Chat, und Namen von Navira-Spielern können die Logofarbe oder einen Verlauf bekommen
+- **Neue Anzeigen:** Server-TPS, FPS-Tief, Block-Info, Item in der Hand, Elytra-HUD, Pferdewerte, Item-Abklingzeit, Kampfstatistik, Countdown, Notizzettel, Strecke, Todeszähler, Wetter, Ressourcenpakete
+- **Neue Warnungen:** Totem, Pfeile, Werkzeug, volles Inventar, Server-Lag, Nacht, Pause
+- **Mehr Übersicht:** TNT-Timer, Hitboxen, weniger Feuer, kein Kürbisrand, keine Totem-Animation, Ping als Zahl, ruhige Hinweise
+- **Helfer:** Chat-Filter, Chat-Ton, Nachricht beim Beitreten, Position teilen, Aufgesammeltes, weniger FPS im Hintergrund, Taschenrechner mit `.calc`
 
-Deine Einstellungen bleiben erhalten. Nur das Logo startet mit der neuen Kachel, wenn du es nie umgestellt hattest.
+Deine Einstellungen bleiben erhalten. Die Stoppuhr liegt jetzt auf `H` und Koordinaten kopieren auf `U`, weil NaviraSOCIALS `K` und `O` benutzt. Selbst gewählte Tasten ändern sich nicht.
 
 Eine Datei für Minecraft 1.21 bis 26.4.1. Braucht Fabric und die Fabric API, [NaviraCORE](https://github.com/allgame5/NaviraCORE/releases/latest) ist empfohlen.

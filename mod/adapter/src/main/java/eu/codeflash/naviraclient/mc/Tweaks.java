@@ -152,7 +152,11 @@ public final class Tweaks {
 
 	private static Component recolor(Component name, String player, int from, int to) {
 		MutableComponent out = Component.empty();
+		//#if MC >= 260400
+		name.visitUnbounded((style, text) -> {
+		//#else
 		name.visit((style, text) -> {
+		//#endif
 			int at = text.indexOf(player);
 
 			if (at < 0) {

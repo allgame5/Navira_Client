@@ -13,28 +13,32 @@ Der Client ist eine eigenständige Mod. Liegt [NaviraCORE](https://github.com/al
 
 | Bereich | Enthalten |
 | --- | --- |
-| HUD | FPS, CPS, Tastenanzeige, Rüstung, Trankeffekte, Koordinaten, Ping, Geschwindigkeit, Uhrzeit, Himmelsrichtung, Arbeitsspeicher, Haltbarkeit, Tag und Zeit, Spielzeit, Biom, Server, Spieler online, Lichtlevel, Blickwinkel, Chunk, Hunger und Sättigung, Erfahrung, Totem-Zähler, Inventar |
-| PvP | Trefferfarbe, Combo-Zähler, Schadensanzeige, Fadenkreuz, Reichweite, Angriffs-Abklingzeit, Trefferklang, Ziel-Anzeige, Kill-Zähler, Pfeilzähler |
-| Optik | Fullbright, Namensschilder, Navira-Logo bei allen, die auch mit dem Client spielen, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel, Ruhige Kamera, Aufgeräumtes HUD |
-| Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler, Dauersprint, Dauerschleichen, Lebenswarnung, Stoppuhr, Koordinaten kopieren, Sofort wiederbeleben |
+| HUD | FPS, CPS, Tastenanzeige, Rüstung, Trankeffekte, Koordinaten, Ping, Geschwindigkeit, Uhrzeit, Himmelsrichtung, Arbeitsspeicher, Haltbarkeit, Tag und Zeit, Spielzeit, Biom, Server, Spieler online, Lichtlevel, Blickwinkel, Chunk, Hunger und Sättigung, Erfahrung, Totem-Zähler, Inventar, Server-TPS, FPS-Tief, Ressourcenpakete, Wetteranzeige, Todeszähler, Strecke, Notizzettel, Item in der Hand, Block-Info, Elytra-HUD, Pferdewerte |
+| PvP | Trefferfarbe, Combo-Zähler, Schadensanzeige, Fadenkreuz, Reichweite, Angriffs-Abklingzeit, Trefferklang, Ziel-Anzeige, Kill-Zähler, Pfeilzähler, Item-Abklingzeit, Spannen und Essen, Kampfstatistik, Totem-Warnung, Pfeil-Warnung, Hitboxen, TNT-Timer |
+| Optik | Fullbright, Namensschilder, Navira-Logo bei allen, die auch mit dem Client spielen, Tageszeit, Wetter, Partikel, Item-Physik, Schadensfarbe, Nebel, Block-Markierung, Flügel, Ruhige Kamera, Aufgeräumtes HUD, Weniger Feuer, Freie Sicht ohne Kürbisrand, Keine Totem-Animation, Ruhige Hinweise, Ping als Zahl, Freunde hervorheben |
+| Nützliches | Auto GG, Neu verbinden, Wegpunkte, Chat anpassen, Auto Text, Screenshots, Rüstungswarnung, Zoom, Freelook, Item-Zähler, Dauersprint, Dauerschleichen, Lebenswarnung, Stoppuhr, Koordinaten kopieren, Sofort wiederbeleben, Freundschaftsanfrage, Countdown, Lag-Warnung, Inventar voll, Werkzeug-Warnung, Sparmodus im Hintergrund, Chat-Filter, Chat-Ton, Beim Beitreten, Aufgesammelt, Pausen-Erinnerung, Position teilen, Nacht-Hinweis |
 | Aussehen | Zwanzig Stile für jede Anzeige einzeln: Navira, Glas, Streifen, Neon, Verlauf, Kontur, Pille, Minimal, Cyber, Hell, Vanilla, Inventar, Tooltip, Weich, Kopfleiste, Ecken, Glut, Gold, Eis, Mitternacht. Die drei Vanilla-Stile benutzen auch die Schrift von Minecraft. Dazu Akzentfarbe, Deckkraft und Größe von 50 bis 300 % |
-| Client | Menü mit Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
+| Client | Startseite mit Favoriten und vier fertigen Paketen (PvP, Survival, Bauen, Minimal), Spielerliste, Suche, HUD-Editor, Einstellungen je Funktion, Tasten, Profile, Weitergeben als Text, Designs, Hinweise, Befehle |
 
 Design und Einstellungen gelten in jeder Instanz auf diesem PC, mit NaviraCORE auch auf anderen.
 
 ## Bedienung
 
 - **Menü:** Schalter an der Karte oder Rechtsklick schaltet um, ein Klick auf die Karte öffnet die Einstellungen. Einfach lostippen sucht.
+- **Favoriten:** Der Stern an jeder Funktion legt sie auf die Startseite.
+- **Pakete:** legen ein eigenes Profil an, dein bisheriges bleibt unverändert.
+- **Freunde:** Spieler ansehen und `G` drücken, oder im Menü auf „Spieler“ gehen, oder `.friend <name>` schreiben. Dafür muss [NaviraSOCIALS](https://github.com/allgame5/NaviraSOCIALS/releases/latest) installiert sein. Hat der andere schon angefragt, nimmt dieselbe Taste an.
 - **HUD-Editor:** ziehen verschiebt, die vier Ecken oder das Mausrad ändern die Größe. Ein Klick zeigt eine Leiste mit Stil, Größe, Einstellungen, Zurücksetzen und Ausschalten. Rechtsklick öffnet die Einstellungen, `Tab` wechselt den Stil, `Entf` schaltet aus, Pfeiltasten verschieben fein.
 - **Stil für alle:** Seite „Design“ im Menü.
-- **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, linke Alt-Taste Freelook, `K` Stoppuhr, `O` Koordinaten kopieren (die letzten drei nur wenn eingeschaltet).
+- **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, `G` Freundschaftsanfrage, linke Alt-Taste Freelook, `H` Stoppuhr, `U` Koordinaten kopieren (die letzten drei nur wenn eingeschaltet).
 
 Befehle im Chat gehen nie an den Server:
 
 ```
 .help                       .toggle <modul>             .bind <modul> <taste|none>
 .profile <name>             .theme <name>               .wp add|remove|list <name>
-.config export|import|reset .hud                        .menu
+.config export|import|reset .friend <name>              .calc <rechnung>
+.hud                        .menu
 .perf                       (gemessener eigener Verbrauch)
 ```
 
