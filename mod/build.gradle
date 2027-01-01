@@ -22,6 +22,17 @@ allprojects {
 			}
 			filter { includeGroup 'navira' }
 		}
+		// Nur für den Starttest: NaviraMENUS ordnet das ESC-Menü neu, unser Knopf muss dort auch funktionieren.
+		exclusiveContent {
+			forRepository {
+				ivy {
+					url = 'https://github.com/allgame5/NaviraMENUS/releases/download'
+					patternLayout { artifact 'v[revision]/[module].jar' }
+					metadataSources { artifact() }
+				}
+			}
+			filter { includeGroup 'navira.menus' }
+		}
 	}
 }
 

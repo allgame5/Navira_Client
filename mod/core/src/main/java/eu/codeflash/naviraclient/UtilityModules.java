@@ -38,7 +38,7 @@ final class UtilityModules {
 		private Label text;
 
 		Hold(boolean sprint) {
-			super(sprint ? "togglesprint" : "togglesneak", Category.UTILITY, sprint ? Icon.RUN : Icon.DOWN, false, 0, 2, 6, sprint ? -118 : -102, sprint ? T.of("Dauersprint", "Toggle Sprint") : T.of("Dauerschleichen", "Toggle Sneak"),
+			super(sprint ? "togglesprint" : "togglesneak", Category.UTILITY, sprint ? Icon.RUN : Icon.DOWN, false, 0, 0, 130, sprint ? 70 : 86, sprint ? T.of("Dauersprint", "Toggle Sprint") : T.of("Dauerschleichen", "Toggle Sneak"),
 					sprint ? T.of("Immer sprinten. Die Taste schaltet um", "Always sprint. The key switches it") : T.of("Immer schleichen. Die Taste schaltet um", "Always sneak. The key switches it"));
 			this.action = sprint ? Game.SPRINT : Game.SNEAK;
 		}

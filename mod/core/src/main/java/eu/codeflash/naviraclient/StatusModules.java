@@ -324,7 +324,7 @@ final class StatusModules {
 		private int count;
 
 		Backpack() {
-			super("inventory", Category.HUD, Icon.BOX, false, 2, 2, -110, -6, T.of("Inventar", "Inventory HUD"), T.of("Deine drei Reihen im Blick, ohne es zu öffnen", "See your three rows without opening them"));
+			super("inventory", Category.HUD, Icon.BOX, false, 1, 2, 0, -62, T.of("Inventar", "Inventory HUD"), T.of("Deine drei Reihen im Blick, ohne es zu öffnen", "See your three rows without opening them"));
 			this.width = 9 * 18 + 6;
 			this.height = 3 * 18 + 6;
 		}
