@@ -83,9 +83,13 @@ public final class ClientEntry implements ClientModInitializer {
 
 			return InteractionResult.PASS;
 		});
+		ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signed, sender, type, time) -> Client.allow(message.getString(300)));
+		ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || Client.allow(message.getString(300)));
+		ClientReceiveMessageEvents.CHAT.register((message, signed, sender, type, time) -> Client.received(message.getString(300)));
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
 			if (!overlay) {
 				Client.message(message.getString(300));
+				Client.received(message.getString(300));
 			}
 		});
 		ClientSendMessageEvents.ALLOW_CHAT.register(Client::send);

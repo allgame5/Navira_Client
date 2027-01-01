@@ -33,6 +33,17 @@ allprojects {
 			}
 			filter { includeGroup 'navira.menus' }
 		}
+		// Nur für den Starttest: Freundschaftsanfragen laufen über NaviraSOCIALS.
+		exclusiveContent {
+			forRepository {
+				ivy {
+					url = 'https://github.com/allgame5/NaviraSOCIALS/releases/download'
+					patternLayout { artifact 'v[revision]/[module].jar' }
+					metadataSources { artifact() }
+				}
+			}
+			filter { includeGroup 'navira.socials' }
+		}
 	}
 }
 

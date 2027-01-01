@@ -12,6 +12,17 @@ public final class Client {
 		void overlay(Gfx gfx, int width, int height);
 	}
 
+	/** Will jede Nachricht im Chat sehen. */
+	interface Chat {
+		/** {@code false}: nicht anzeigen. */
+		default boolean allow(String text) {
+			return true;
+		}
+
+		default void received(String text) {
+		}
+	}
+
 	static final List<Module> MODULES = new ArrayList<>();
 	private static final int CHECK_TICKS = 40;
 	private static final Module[] NONE = {};
@@ -53,6 +64,7 @@ public final class Client {
 		PvpModules.add(MODULES);
 		VisualModules.add(MODULES);
 		UtilityModules.add(MODULES);
+		ExtraModules.add(MODULES);
 		Theme.load();
 		Config.load();
 		ready = true;
@@ -142,6 +154,7 @@ public final class Client {
 
 			if (world) {
 				Combat.reset();
+				ServerClock.reset();
 				Waypoints.enter();
 				welcome();
 			}
@@ -218,7 +231,42 @@ public final class Client {
 		}
 	}
 
-	/** Neue Nachricht im Chat, ohne Formatierung. */
+	/** Ping als Zahl in der Spielerliste, rechtsbündig. */
+	public static void tabPing(Gfx gfx, int right, int y, int ping) {
+		Label label = Label.of(String.valueOf(Math.max(0, ping)), Type.TINY);
+		label.left(gfx, right - label.width, y + 4F, ping < 80 ? Ui.GREEN : ping < 160 ? Ui.YELLOW : Ui.DANGER, false);
+	}
+
+	/** Der Server hat seine Uhrzeit geschickt. */
+	public static void serverTime() {
+		ServerClock.signal();
+	}
+
+	/** Ob eine Nachricht im Chat erscheinen soll. */
+	public static boolean allow(String text) {
+		if (ready) {
+			for (Module module : enabled) {
+				if (module instanceof Chat chat && !chat.allow(text)) {
+					return false;
+				}
+			}
+		}
+
+		return true;
+	}
+
+	/** Neue Nachricht im Chat, von Spielern oder vom Server. */
+	public static void received(String text) {
+		if (ready) {
+			for (Module module : enabled) {
+				if (module instanceof Chat chat) {
+					chat.received(text);
+				}
+			}
+		}
+	}
+
+	/** Neue Nachricht des Servers, ohne Formatierung. */
 	public static void message(String text) {
 		if (ready && UtilityModules.AUTO_GG.on()) {
 			UtilityModules.AUTO_GG.message(text);
@@ -339,8 +387,9 @@ public final class Client {
 		if (page.equals("EDITOR")) {
 			editHud((HudModule) module("coordinates"));
 		} else {
-			Module module = module(page);
-			game.show(module != null ? new Window(module) : new Window(Window.Page.valueOf(page)));
+			boolean look = page.endsWith("#look");
+			Module module = module(look ? page.substring(0, page.length() - 5) : page);
+			game.show(look ? Window.look(module) : module != null ? new Window(module) : new Window(Window.Page.valueOf(page)));
 		}
 	}
 

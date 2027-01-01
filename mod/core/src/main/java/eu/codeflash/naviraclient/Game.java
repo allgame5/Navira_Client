@@ -26,6 +26,13 @@ public interface Game {
 		public String skin = "";
 	}
 
+	/** Ein Spieler aus der Spielerliste des Servers. */
+	final class Online {
+		public String name = "", skin = "";
+		public int ping;
+		public boolean navira;
+	}
+
 	// Text und Bild
 	Object text(String text, Type type);
 
@@ -91,6 +98,42 @@ public interface Game {
 	/** Spieler auf dem Server, -1 im Einzelspieler. */
 	int players();
 
+	/** Textur der eigenen Haut, leer außerhalb einer Welt. */
+	String skin();
+
+	/** Alle anderen Spieler auf dem Server, nach Namen sortiert. */
+	java.util.List<Online> online();
+
+	/** Der Spieler, auf den man schaut, auch von weiter weg, aber nie durch Wände. */
+	boolean lookingAt(Target out, double range);
+
+	/** 0 klar, 1 Regen, 2 Gewitter. */
+	int weather();
+
+	/** Eingeschaltete Ressourcenpakete, mit Komma getrennt. */
+	String packs();
+
+	boolean gliding();
+
+	/** Anvisierter Block, leer ohne Block. */
+	String blockId();
+
+	String blockName();
+
+	/** Tempo in Blöcken je Sekunde, Sprunghöhe in Blöcken und Leben des Reittiers oder anvisierten Pferds. */
+	boolean horse(double[] out);
+
+	/** Gezündetes TNT: je drei Koordinaten in {@code places}, Ticks bis zur Explosion in {@code fuses}. */
+	int tnt(double[] places, int[] fuses);
+
+	/** Rest der Abklingzeit eines Gegenstands, 0 bis 1. */
+	float cooldown(int slot);
+
+	/** Wie weit Bogen gespannt oder Essen gegessen ist, 0 bis 1, negativ: nichts davon. */
+	float using();
+
+	void hitboxes(boolean on);
+
 	double x();
 
 	double y();
@@ -128,6 +171,10 @@ public interface Game {
 	int itemMaxDamage(int slot);
 
 	String itemId(int slot);
+
+	String itemName(int slot);
+
+	int itemCount(int slot);
 
 	int countItem(String id);
 

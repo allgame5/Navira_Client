@@ -30,6 +30,8 @@ final class Combat {
 	private static float healthBefore;
 
 	static int combo;
+	/** Schläge auf Lebewesen seit dem Spielstart. */
+	static int attacks;
 	/** Entfernung des letzten Schlags, negativ ohne Schlag. */
 	static double reach = -1.0;
 	static int sinceReach;
@@ -58,6 +60,7 @@ final class Combat {
 			return;
 		}
 
+		attacks++;
 		reach = distance;
 		sinceReach = 0;
 		sinceAttack = 0;

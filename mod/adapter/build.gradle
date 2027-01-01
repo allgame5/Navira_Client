@@ -65,7 +65,8 @@ tasks.register('selfTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) 
 	// Zwei Versionen laufen ohne NaviraCORE: Der Client muss auch allein funktionieren.
 	def alone = target.mc in ['1.21.4', '26.3']
 	def menus = target.mc in ['1.21.11', '26.2'] ? configurations.detachedConfiguration(dependencies.create("navira.menus:NaviraMenus:${menus_version}")) : files()
-	mods.setFrom(menus, fileTree(rootProject.file('dist')) { include '*.jar' }, alone ? files() : configurations.naviraCore, configurations.productionRuntimeMods)
+	def socials = target.mc in ['1.21.8', '26.4.1'] ? configurations.detachedConfiguration(dependencies.create("navira.socials:NaviraSOCIALS:${socials_version}")) : files()
+	mods.setFrom(menus, socials, fileTree(rootProject.file('dist')) { include '*.jar' }, alone ? files() : configurations.naviraCore, configurations.productionRuntimeMods)
 	jvmArgs.add('-Dnaviraclient.selftest=true')
 	programArgs.addAll('--width', '1280', '--height', '720', '--username', 'Navira')
 	jvmArgs.add('-Drenderpearl.vulkan.allowcpudevice=true') // Testrechner haben keine Grafikkarte

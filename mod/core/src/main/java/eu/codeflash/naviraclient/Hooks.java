@@ -58,6 +58,23 @@ public final class Hooks {
 	/** Ob man selbst ein Logo hat. */
 	public static boolean badgeOwn;
 
+	/** 0 normal, 1 niedriger, 2 ganz ohne. */
+	public static int fire;
+	public static boolean noPumpkin;
+	public static boolean noTotem;
+	public static boolean noToasts;
+	public static boolean tabPing;
+	/** Bilder je Sekunde, solange ein anderes Fenster vorn ist. 0: wie eingestellt. */
+	public static int idleFps;
+	/** Farbe von Freunden, 0: aus. */
+	public static int friendColor;
+	public static boolean friendHeart;
+	/** Logo auch vor Nachrichten im Chat. */
+	public static boolean badgeChat;
+	/** Namen von Navira-Spielern: 0 wie sie sind, 1 in der Farbe des Logos, 2 als Verlauf. */
+	public static int badgeNames;
+	public static int badgeSecond;
+
 	/** Das Wackeln der Kamera bei Schaden weglassen. */
 	public static boolean noHurtCam;
 	public static boolean hideScoreboard;
@@ -76,6 +93,14 @@ public final class Hooks {
 	public static int chatHistory = 100;
 
 	private Hooks() {
+	}
+
+	/** Mischt zwei Farben, {@code part} von 0 bis 1. */
+	public static int blend(int from, int to, float part) {
+		int red = Math.round((from >> 16 & 255) + ((to >> 16 & 255) - (from >> 16 & 255)) * part);
+		int green = Math.round((from >> 8 & 255) + ((to >> 8 & 255) - (from >> 8 & 255)) * part);
+		int blue = Math.round((from & 255) + ((to & 255) - (from & 255)) * part);
+		return 0xFF000000 | red << 16 | green << 8 | blue;
 	}
 
 	/** Farbe des N auf dem Logo: weiß, auf sehr hellen Farben dunkel. */

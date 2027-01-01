@@ -51,6 +51,8 @@ final class Config {
 	static boolean pauseButton = true;
 
 	static String profile = FIRST;
+	/** Mit einem Stern markierte Funktionen, in jedem Profil dieselben. */
+	static final java.util.Set<String> FAVORITES = new java.util.LinkedHashSet<>();
 	static final List<String> PROFILES = new ArrayList<>();
 
 	/** Was von diesem Profil in der Datei vom Standard abweicht. */
@@ -82,6 +84,14 @@ final class Config {
 
 		if (!PROFILES.contains(profile)) {
 			profile = PROFILES.get(0);
+		}
+
+		FAVORITES.clear();
+
+		for (String id : FILE.text("favorites", "").split("\n")) {
+			if (!id.isBlank()) {
+				FAVORITES.add(id);
+			}
 		}
 
 		background = Math.max(0, Math.min(100, FILE.number("background", 75)));
@@ -205,6 +215,14 @@ final class Config {
 		if (!dirty && WORKER.getActiveCount() == 0 && WORKER.getQueue().isEmpty() && FILE.refresh()) {
 			load();
 		}
+	}
+
+	static void favorite(Module module) {
+		if (!FAVORITES.remove(module.id)) {
+			FAVORITES.add(module.id);
+		}
+
+		write("favorites", String.join("\n", FAVORITES));
 	}
 
 	static String read(String key, String fallback) {

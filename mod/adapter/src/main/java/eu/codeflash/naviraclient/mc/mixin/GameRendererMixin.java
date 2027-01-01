@@ -19,6 +19,15 @@ abstract class GameRendererMixin {
 		}
 	}
 
+	//#if MC < 12106
+	@Inject(method = "renderItemActivationAnimation", at = @At("HEAD"), cancellable = true)
+	private void navira$totem(CallbackInfo ci) {
+		if (Hooks.noTotem) {
+			ci.cancel();
+		}
+	}
+	//#endif
+
 	//#if MC < 12102
 	@ModifyReturnValue(method = "getFov", at = @At("RETURN"))
 	private double navira$fov(double fov, Camera camera, float delta, boolean setting) {

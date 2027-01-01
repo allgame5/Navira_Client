@@ -11,10 +11,12 @@ import java.util.Map;
 /** Das zentrale Menü mit allen Funktionen, Tasten, Profilen und Designs. */
 final class Window implements View {
 	enum Page {
-		HUD(Module.Category.HUD.icon, Module.Category.HUD.title, Module.Category.HUD),
+		HOME(Icon.MONITOR, T.of("Start", "Home"), null),
+		HUD(Icon.GRID, Module.Category.HUD.title, Module.Category.HUD),
 		PVP(Module.Category.PVP.icon, Module.Category.PVP.title, Module.Category.PVP),
 		VISUALS(Module.Category.VISUALS.icon, Module.Category.VISUALS.title, Module.Category.VISUALS),
 		UTILITY(Module.Category.UTILITY.icon, Module.Category.UTILITY.title, Module.Category.UTILITY),
+		PLAYERS(Icon.USERS, T.of("Spieler", "Players"), null),
 		WAYPOINTS(Icon.FLAG, T.of("Wegpunkte", "Waypoints"), null),
 		SCREENSHOTS(Icon.CAMERA, T.same("Screenshots"), null),
 		KEYS(Icon.KEYBOARD, T.of("Tasten", "Keys"), null),
@@ -42,23 +44,36 @@ final class Window implements View {
 		}
 	}
 
-	private static final int WIDTH = 560;
-	private static final int HEIGHT = 326;
-	private static final int SIDE = 116;
+	private static final int WIDTH = 620;
+	private static final int HEIGHT = 346;
+	private static final int SIDE = 124;
 	private static final int PAD = 14;
-	private static final int CARD = 42;
+	private static final int CARD = 46;
+	private static final int COLUMNS = 3;
 	private static final int GAP = 6;
 	private static final int ROW = 24;
 	private static final int CONTROL = 168;
 	private static final long CONFIRM_NANOS = 3_000_000_000L;
 
+	private static final int STAGE = 82;
+	private static final int ALL = 0, ENABLED = 1, FAVORITES = 2;
+	private static final int OPTIONS = 0, LOOK = 1, PLACE = 2;
+	/** Vorschläge auf der Startseite, solange es noch keine Favoriten gibt. */
+	private static final String[] POPULAR = { "keystrokes", "togglesprint", "friendrequest", "blockinfo", "lowhealth", "zoom" };
+	private static final long PLAYERS_NANOS = 1_000_000_000L;
+
 	/** Beim nächsten Öffnen geht es dort weiter, wo man war. */
-	private static Page last = Page.HUD;
+	private static Page last = Page.HOME;
+	private static int filter;
 	/** Solange das Menü offen ist, bleibt das HUD dahinter weg. */
 	static Window open;
 
 	private Page page;
 	private Module module;
+	/** Reiter in den Einstellungen einer Anzeige. */
+	private int tab;
+	private List<Game.Online> players = List.of();
+	private long playersLoaded;
 	private float scroll;
 	private float scrollTarget;
 	private int contentHeight;
@@ -68,6 +83,7 @@ final class Window implements View {
 	private final Map<Object, Field> fields = new HashMap<>();
 	private final Field search = new Field("", T.t("Suchen", "Search"), 30, text -> this.scrollTarget = 0F);
 	private final Field newProfile = new Field("", T.t("Name des neuen Profils", "Name of the new profile"), 20, null);
+	private final Field friend = new Field("", T.t("Spielername", "Player name"), 16, null);
 	private final Field newPlace = new Field("", T.t("Name, z. B. Basis", "Name, e.g. Base"), 24, null);
 	private Field focus;
 	private Setting.Key capturing;
@@ -126,6 +142,13 @@ final class Window implements View {
 		this.module = module;
 	}
 
+	/** Gleich mit der Auswahl der Stile. */
+	static Window look(Module module) {
+		Window window = new Window(module);
+		window.tab = LOOK;
+		return window;
+	}
+
 	private static Page page(Module module) {
 		for (Page page : Page.values()) {
 			if (page.category == module.category) {
@@ -139,6 +162,7 @@ final class Window implements View {
 	private void open(Page page) {
 		this.page = last = page;
 		this.module = null;
+		this.tab = OPTIONS;
 		this.status = "";
 		scrollBack();
 
@@ -212,12 +236,12 @@ final class Window implements View {
 		Ui.image(gfx, "textures/gui/mark.png", left + 2, this.y + 13, 18, 18, Ui.WHITE);
 		Ui.left(gfx, "Navira", Type.HEAD, left + 26, this.y + 18F, 70, Ui.INK);
 		Ui.left(gfx, "Client", Type.SMALL, left + 26, this.y + 28F, 70, Ui.MUTED);
-		int top = this.y + 44;
+		int top = this.y + 42;
 
 		for (Page each : Page.values()) {
-			if (each == Page.WAYPOINTS) {
-				Ui.fill(gfx, left + 4, top + 3, width - 8, 1, Ui.LINE);
-				top += 8;
+			if (each == Page.HUD || each == Page.PLAYERS || each == Page.KEYS) {
+				Ui.fill(gfx, left + 4, top + 2, width - 8, 1, Ui.LINE);
+				top += 6;
 			}
 
 			boolean selected = each == this.page && this.search.text().isEmpty();
@@ -232,11 +256,15 @@ final class Window implements View {
 
 			each.icon.paint(gfx, left + 8, top + 5, 10, selected ? Theme.current().bright : hovered ? Ui.INK : Ui.MUTED);
 			Ui.left(gfx, each.title.get(), Type.NORMAL, left + 24, top + 10F, width - 28, selected || hovered ? Ui.INK : Ui.SOFT);
+			if (each.category != null) {
+				Ui.right(gfx, String.valueOf(enabled(each.category)), Type.SMALL, left + width - 8, top + 10F, 20, selected ? Theme.current().bright : Ui.OFF);
+			}
+
 			hit(left, top, width, 20, () -> {
 				this.search.set("");
 				open(each);
 			});
-			top += 22;
+			top += 21;
 		}
 
 		button(gfx, left, this.y + HEIGHT - 32, width, 20, Icon.MOVE, T.t("HUD bearbeiten", "Edit HUD"), true, () -> Client.editHud(null));
@@ -258,7 +286,8 @@ final class Window implements View {
 		}
 
 		String title = searching ? T.t("Suche", "Search") : this.module != null ? this.module.name.get() : this.page.title.get();
-		Ui.left(gfx, title, Type.TITLE, titleX, top + 10F, 210, Ui.INK);
+		Ui.left(gfx, title, Type.TITLE, titleX, top + 7F, 280, Ui.INK);
+		Ui.left(gfx, subtitle(searching), Type.SMALL, titleX + 1, top + 21F, 300, Ui.MUTED);
 		small(gfx, left + width - 20, top, Icon.CLOSE, Ui.INK, () -> Client.game().closeScreen());
 		field(gfx, this.search, left + width - 24 - 140, top, 140, 20);
 
@@ -270,7 +299,14 @@ final class Window implements View {
 			hit(clearX, top, 16, 20, () -> this.search.set(""));
 		}
 
-		int viewTop = this.y + 42;
+		int viewTop = this.y + 46;
+
+		if (!searching && this.module != null) {
+			viewTop = head(gfx, this.module, left, viewTop, width);
+		} else if (!searching && this.page.category != null) {
+			viewTop = filters(gfx, left, viewTop);
+		}
+
 		this.viewHeight = this.y + HEIGHT - 12 - viewTop;
 		float limit = Math.max(0, this.contentHeight - this.viewHeight);
 		this.scrollTarget = Math.max(0F, Math.min(limit, this.scrollTarget));
@@ -287,6 +323,8 @@ final class Window implements View {
 			end = settings(gfx, left, start, width);
 		} else {
 			end = switch (this.page) {
+				case HOME -> home(gfx, left, start, width);
+				case PLAYERS -> players(gfx, left, start, width);
 				case WAYPOINTS -> waypoints(gfx, left, start, width);
 				case SCREENSHOTS -> screenshots(gfx, left, start, width);
 				case KEYS -> keys(gfx, left, start, width);
@@ -301,6 +339,287 @@ final class Window implements View {
 		this.clipBottom = Integer.MAX_VALUE;
 		this.contentHeight = end - start;
 		bar(gfx, left + width + 5, viewTop, limit);
+	}
+
+	private String subtitle(boolean searching) {
+		if (searching) {
+			return T.t("Durchsucht alle ", "Searches all ") + Client.MODULES.size() + T.t(" Funktionen", " modules");
+		}
+
+		if (this.module != null) {
+			return this.module.info.get();
+		}
+
+		if (this.page.category != null) {
+			long all = Client.MODULES.stream().filter(each -> each.category == this.page.category).count();
+			return enabled(this.page.category) + T.t(" von ", " of ") + all + T.t(" eingeschaltet", " enabled");
+		}
+
+		return switch (this.page) {
+			case HOME -> T.t("Alles Wichtige auf einen Blick", "Everything important at a glance");
+			case PLAYERS -> T.t("Wer online ist. Freundschaftsanfragen gehen über NaviraSOCIALS", "Who is online. Friend requests go through NaviraSOCIALS");
+			case WAYPOINTS -> T.t("Orte in dieser Welt", "Places in this world");
+			case SCREENSHOTS -> T.t("Ein Klick öffnet das Bild", "Click a picture to open it");
+			case KEYS -> T.t("Klicken und neue Taste drücken. Esc oder Rechtsklick entfernt sie", "Click and press a new key. Esc or right-click removes it");
+			case PROFILES -> T.t("Jedes Profil merkt sich Funktionen, Plätze und Tasten", "Each profile remembers modules, positions and keys");
+			default -> T.t("Gilt für alle Navira-Mods und den Launcher", "Applies to all Navira mods and the launcher");
+		};
+	}
+
+	private static int enabled(Module.Category category) {
+		int count = 0;
+
+		for (Module each : Client.MODULES) {
+			if (each.on() && (category == null || each.category == category)) {
+				count++;
+			}
+		}
+
+		return count;
+	}
+
+	/** Runder Schalter in einer Reihe. Gibt zurück, wo der nächste beginnt. */
+	private int chip(Gfx gfx, int x, int y, String text, boolean selected, Action action) {
+		Label label = Label.of(text, Type.SMALL);
+		int width = label.width + 18;
+		boolean hovered = over(x, y, width, 18);
+		Ui.sprite(gfx, selected ? "primary" : hovered ? "soft_hover" : "soft", x, y, width, 18);
+		label.left(gfx, x + 9, y + 9F, selected ? Ui.WHITE : hovered ? Ui.INK : Ui.SOFT, false);
+		hit(x, y, width, 18, action);
+		return x + width + 4;
+	}
+
+	private int filters(Gfx gfx, int left, int top) {
+		String[] names = { T.t("Alle", "All"), T.t("Eingeschaltet", "Enabled"), T.t("Favoriten", "Favorites") };
+		int x = left;
+
+		for (int i = 0; i < names.length; i++) {
+			int index = i;
+			x = chip(gfx, x, top, names[i], filter == i, () -> {
+				filter = index;
+				scrollBack();
+			});
+		}
+
+		return top + 24;
+	}
+
+	/** Bleibt beim Scrollen stehen: Vorschau, Reiter und der Schalter. */
+	private int head(Gfx gfx, Module each, int left, int top, int width) {
+		slide(each);
+
+		if (each instanceof HudModule hud) {
+			sample(hud);
+			backdrop(gfx, left, top, width, STAGE);
+			fit(gfx, hud, left, top, width, STAGE, 2F * hud.zoom());
+			top += STAGE + GAP;
+		} else if (each.previews) {
+			backdrop(gfx, left, top, width, STAGE);
+			each.preview(gfx, left + width / 2F, top + STAGE / 2F);
+			top += STAGE + GAP;
+		}
+
+		int x = left;
+
+		if (each instanceof HudModule) {
+			String[] names = { T.t("Einstellungen", "Settings"), T.t("Design", "Design"), T.t("Platz und Taste", "Position and key") };
+
+			for (int i = 0; i < names.length; i++) {
+				int index = i;
+				x = chip(gfx, x, top, names[i], this.tab == i, () -> {
+					this.tab = index;
+					scrollBack();
+				});
+			}
+		}
+
+		int right = left + width;
+		Label state = Label.of(each.on() ? T.t("Eingeschaltet", "Enabled") : T.t("Ausgeschaltet", "Disabled"), Type.SMALL);
+		Ui.toggle(gfx, right - 20, top + 4, each.shown);
+		state.left(gfx, right - 26 - state.width, top + 9F, each.on() ? Ui.INK : Ui.MUTED, false);
+		hit(right - 30 - state.width, top, 30 + state.width, 18, () -> switchModule(each));
+		star(gfx, each, right - 46 - state.width, top + 4);
+		return top + 24;
+	}
+
+	private void star(Gfx gfx, Module each, int x, int y) {
+		boolean favorite = Config.FAVORITES.contains(each.id);
+		boolean hovered = over(x - 2, y - 2, 14, 14);
+		Icon.STAR.paint(gfx, x, y, 10, favorite ? Ui.YELLOW : hovered ? Ui.INK : Ui.OFF);
+		hit(x - 2, y - 2, 14, 14, () -> Config.favorite(each));
+	}
+
+	// ---------------------------------------------------------------- Startseite
+
+	private int home(Gfx gfx, int left, int top, int width) {
+		if (seen(top, 70)) {
+			Ui.picture(gfx, "textures/gui/ui/theme_" + Theme.current().key + ".png", 512, 320, left, top, width, 70, 0.35F);
+			Ui.sprite(gfx, "ring", left, top, width, 70);
+			String skin = Client.game().skin();
+			Ui.sprite(gfx, "window", left + 12, top + 13, 44, 44);
+
+			if (skin.isEmpty()) {
+				Ui.image(gfx, "textures/gui/mark.png", left + 20, top + 21, 28, 28, Ui.WHITE);
+			} else {
+				face(gfx, skin, left + 18, top + 19, 32);
+			}
+
+			Ui.left(gfx, T.t("Hallo, ", "Hi, ") + Client.game().playerName(), Type.TITLE, left + 68, top + 24F, 210, Ui.WHITE);
+			Ui.left(gfx, enabled(null) + T.t(" von ", " of ") + Client.MODULES.size() + T.t(" Funktionen an", " modules on") + "  ·  " + T.t("Profil ", "Profile ") + Config.profile, Type.SMALL, left + 69, top + 40F, 230, 0xE6EEF2FA);
+
+			if (Social.installed()) {
+				Ui.left(gfx, Social.ready() ? Social.count() + T.t(Social.count() == 1 ? " Freund in NaviraSOCIALS" : " Freunde in NaviraSOCIALS", Social.count() == 1 ? " friend in NaviraSOCIALS" : " friends in NaviraSOCIALS") : T.t("NaviraSOCIALS ist nicht verbunden", "NaviraSOCIALS is not connected"), Type.SMALL, left + 69, top + 51F, 230, 0xB3EEF2FA);
+			}
+
+			button(gfx, left + width - 132, top + 13, 120, 20, Icon.USERS, T.t("Freund hinzufügen", "Add friend"), true, () -> open(Page.PLAYERS));
+			button(gfx, left + width - 132, top + 37, 120, 20, Icon.PALETTE, T.t("Design ändern", "Change design"), false, () -> open(Page.DESIGN));
+		}
+
+		top = heading(gfx, T.t("Pakete", "Presets"), left, top + 74, width);
+		Presets[] presets = Presets.values();
+		int wide = (width - (presets.length - 1) * GAP) / presets.length;
+
+		for (int i = 0; i < presets.length; i++) {
+			Presets preset = presets[i];
+			int x = left + i * (wide + GAP);
+			boolean active = preset.active();
+			boolean hovered = over(x, top, wide, 36);
+			Ui.sprite(gfx, hovered ? "soft_hover" : "soft", x, top, wide, 36);
+
+			if (active) {
+				Ui.sprite(gfx, "ring_on", x, top, wide, 36);
+			}
+
+			preset.icon.paint(gfx, x + 10, top + 11, 14, active ? Theme.current().bright : Ui.SOFT);
+			Ui.left(gfx, preset.title.get(), Type.NORMAL, x + 32, top + 13F, wide - 38, Ui.INK);
+			Ui.left(gfx, preset.info.get(), Type.TINY, x + 32, top + 24F, wide - 38, Ui.MUTED);
+			hit(x, top, wide, 36, () -> {
+				boolean done = preset.use();
+				this.fields.clear();
+				Notifications.show(preset.icon, preset.title.get(), done ? T.t("Eigenes Profil, dein altes bleibt erhalten", "Its own profile, your old one is kept") : T.t("Lösche zuerst ein Profil, mehr als 12 gehen nicht", "Delete a profile first, 12 is the limit"), done ? Theme.current().bright : Ui.DANGER);
+			});
+		}
+
+		top += 40;
+		List<Module> shown = new ArrayList<>();
+
+		for (Module each : Client.MODULES) {
+			if (Config.FAVORITES.contains(each.id)) {
+				shown.add(each);
+			}
+		}
+
+		boolean none = shown.isEmpty();
+
+		if (none) {
+			for (String id : POPULAR) {
+				shown.add(Client.module(id));
+			}
+		}
+
+		top = heading(gfx, none ? T.t("Beliebt", "Popular") : T.t("Favoriten", "Favorites"), left, top, width);
+
+		if (none) {
+			Ui.right(gfx, T.t("Der Stern an jeder Funktion legt sie hier ab", "The star on any module puts it here"), Type.SMALL, left + width, top - 11F, 220, Ui.MUTED);
+		}
+
+		return cards(gfx, shown, left, top, width);
+	}
+
+	private static void face(Gfx gfx, String skin, int x, int y, int size) {
+		// Gesicht und darüber die zweite Schicht mit Haaren oder Helm.
+		gfx.part(skin, x, y, size, size, 8F, 8F, 8, 8, 64, 64, Ui.faded(Ui.WHITE));
+		gfx.part(skin, x, y, size, size, 40F, 8F, 8, 8, 64, 64, Ui.faded(Ui.WHITE));
+	}
+
+	// ---------------------------------------------------------------- Spieler
+
+	private int players(Gfx gfx, int left, int top, int width) {
+		field(gfx, this.friend, left, top, width - 146, 20);
+		button(gfx, left + width - 140, top, 140, 20, Icon.PLUS, T.t("Anfrage schicken", "Send request"), true, this::addFriend);
+		top += 26;
+
+		if (!Social.installed()) {
+			Ui.sprite(gfx, "soft", left, top, width, ROW);
+			Icon.ALERT.paint(gfx, left + 9, top + 7, 10, Ui.YELLOW);
+			Ui.left(gfx, T.t("Für Freundschaftsanfragen brauchst du die Mod NaviraSOCIALS", "Friend requests need the mod NaviraSOCIALS"), Type.NORMAL, left + 26, top + ROW / 2F, width - 34, Ui.INK);
+			top += ROW + GAP;
+		} else if (!Social.ready()) {
+			Ui.sprite(gfx, "soft", left, top, width, ROW);
+			Icon.WIFI.paint(gfx, left + 9, top + 7, 10, Ui.YELLOW);
+			Ui.left(gfx, T.t("NaviraSOCIALS ist gerade nicht verbunden", "NaviraSOCIALS is not connected right now"), Type.NORMAL, left + 26, top + ROW / 2F, width - 34, Ui.INK);
+			top += ROW + GAP;
+		}
+
+		if (System.nanoTime() - this.playersLoaded > PLAYERS_NANOS) {
+			this.playersLoaded = System.nanoTime();
+			this.players = Client.game().online();
+		}
+
+		if (this.players.isEmpty()) {
+			Ui.center(gfx, T.t("Hier ist gerade niemand außer dir", "There is nobody here but you"), Type.NORMAL, left + width / 2F, top + 40F, width, Ui.MUTED);
+			return top + 60;
+		}
+
+		int wide = (width - GAP) / 2;
+
+		for (int i = 0; i < this.players.size(); i++) {
+			int x = left + i % 2 * (wide + GAP);
+			int y = top + i / 2 * 36;
+
+			if (seen(y, 30)) {
+				player(gfx, this.players.get(i), x, y, wide);
+			}
+		}
+
+		return top + (this.players.size() + 1) / 2 * 36;
+	}
+
+	private void player(Gfx gfx, Game.Online each, int x, int y, int width) {
+		Ui.sprite(gfx, over(x, y, width, 30) ? "soft_hover" : "soft", x, y, width, 30);
+
+		if (each.skin.isEmpty()) {
+			Icon.USER.paint(gfx, x + 9, y + 7, 16, Ui.MUTED);
+		} else {
+			face(gfx, each.skin, x + 7, y + 6, 18);
+		}
+
+		Label name = Label.of(each.name, Type.NORMAL);
+		int space = width - 32 - 92;
+		name.left(gfx, x + 32, y + 11F, space - 14, Ui.INK);
+
+		if (each.navira) {
+			VisualModules.BADGE.logo(gfx, x + 36 + Math.min(space - 14, name.width), y + 6, 9);
+		}
+
+		Ui.left(gfx, each.ping + " ms" + (each.navira ? "  ·  Navira Client" : ""), Type.TINY, x + 32, y + 21F, space, each.ping < 100 ? Ui.GREEN : each.ping < 200 ? Ui.YELLOW : Ui.DANGER);
+		int right = x + width - 6;
+
+		if (!Social.ready()) {
+			return;
+		}
+
+		Social.Relation relation = Social.of(each.name);
+
+		if (relation == Social.Relation.FRIEND || relation == Social.Relation.SENT) {
+			boolean friends = relation == Social.Relation.FRIEND;
+			(friends ? Icon.HEART : Icon.CLOCK).paint(gfx, right - 10, y + 10, 9, friends ? Ui.GREEN : Ui.MUTED);
+			Ui.right(gfx, friends ? T.t("Befreundet", "Friends") : T.t("Angefragt", "Requested"), Type.SMALL, right - 14, y + 15F, 70, friends ? Ui.GREEN : Ui.MUTED);
+			return;
+		}
+
+		boolean received = relation == Social.Relation.RECEIVED;
+		button(gfx, right - 84, y + 6, 84, 18, received ? Icon.CHECK : Icon.PLUS, received ? T.t("Annehmen", "Accept") : T.t("Anfragen", "Add friend"), received, () -> Social.add(each.name));
+	}
+
+	private void addFriend() {
+		String name = this.friend.text().strip();
+
+		if (name.matches("[A-Za-z0-9_]{1,16}")) {
+			Social.add(name);
+			this.friend.set("");
+			this.focus = null;
+		}
 	}
 
 	private void bar(Gfx gfx, int x, int top, float limit) {
@@ -327,35 +646,43 @@ final class Window implements View {
 	}
 
 	private int modules(Gfx gfx, int left, int top, int width, Module.Category category) {
-		int wide = (width - GAP) / 2;
-		int index = 0;
 		String wanted = this.search.text().strip().toLowerCase(Locale.ROOT);
+		List<Module> shown = new ArrayList<>();
 
 		for (Module each : Client.MODULES) {
-			if (category != null ? each.category != category : !matches(each, wanted)) {
-				continue;
+			if (category == null ? matches(each, wanted) : each.category == category && (filter == ALL || filter == ENABLED && each.on() || filter == FAVORITES && Config.FAVORITES.contains(each.id))) {
+				shown.add(each);
 			}
+		}
 
-			int cardX = left + index % 2 * (wide + GAP);
-			int cardY = top + index / 2 * (CARD + GAP);
-			index++;
+		if (shown.isEmpty()) {
+			String text = category == null ? T.t("Nichts gefunden", "Nothing found") : filter == FAVORITES ? T.t("Klicke auf den Stern an einer Funktion, dann steht sie hier", "Click the star on a module to put it here") : T.t("Hier ist noch nichts eingeschaltet", "Nothing enabled here yet");
+			Ui.center(gfx, text, Type.NORMAL, left + width / 2F, top + 60F, width, Ui.MUTED);
+			return top + 80;
+		}
+
+		return cards(gfx, shown, left, top, width);
+	}
+
+	private int cards(Gfx gfx, List<Module> shown, int left, int top, int width) {
+		int wide = (width - (COLUMNS - 1) * GAP) / COLUMNS;
+
+		for (int i = 0; i < shown.size(); i++) {
+			int cardX = left + i % COLUMNS * (wide + GAP);
+			int cardY = top + i / COLUMNS * (CARD + GAP);
 
 			if (seen(cardY, CARD)) {
-				float in = entrance(index);
+				float in = entrance(i);
 				float before = Ui.fade;
 				Ui.fade = before * in;
 				gfx.push(0F, (1F - in) * 10F, 1F);
-				card(gfx, each, cardX, cardY, wide);
+				card(gfx, shown.get(i), cardX, cardY, wide);
 				gfx.pop();
 				Ui.fade = before;
 			}
 		}
 
-		if (index == 0) {
-			Ui.center(gfx, T.t("Nichts gefunden", "Nothing found"), Type.NORMAL, left + width / 2F, top + 60F, width, Ui.MUTED);
-		}
-
-		return top + (index + 1) / 2 * (CARD + GAP);
+		return top + (shown.size() + COLUMNS - 1) / COLUMNS * (CARD + GAP);
 	}
 
 	/** Von 0 bis 1, für jede weitere Karte etwas später. */
@@ -376,34 +703,37 @@ final class Window implements View {
 			Ui.sprite(gfx, "primary", x, y, width, CARD, Ui.alpha(Theme.current().accent, 0.13F * each.shown));
 		}
 
-		Ui.sprite(gfx, "inset", x + 7, y + 8, 26, 26);
+		Ui.sprite(gfx, "inset", x + 7, y + 7, 20, 20);
 
 		if (each.shown > 0F) {
-			Ui.sprite(gfx, "primary", x + 7, y + 8, 26, 26, Ui.alpha(Theme.current().accent, each.shown));
+			Ui.sprite(gfx, "primary", x + 7, y + 7, 20, 20, Ui.alpha(Theme.current().accent, each.shown));
 		}
 
-		each.icon.paint(gfx, x + 14, y + 15, 12, each.on() ? Ui.WHITE : Ui.MUTED);
-		int space = width - 40 - 32;
-		Ui.left(gfx, each.name.get(), Type.NORMAL, x + 40, y + 11F, space, Ui.INK);
-		List<String> lines = Ui.wrap(each.info.get(), Type.TINY, space, 2);
+		each.icon.paint(gfx, x + 12, y + 12, 10, each.on() ? Ui.WHITE : Ui.MUTED);
+		List<String> name = Ui.wrap(each.name.get(), Type.NORMAL, width - 33 - 30, 2);
 
-		for (int i = 0; i < lines.size(); i++) {
-			Ui.left(gfx, lines.get(i), Type.TINY, x + 40, y + 21.5F + i * 8F, space, Ui.MUTED);
+		for (int i = 0; i < name.size(); i++) {
+			Ui.left(gfx, name.get(i), Type.NORMAL, x + 33, y + (name.size() == 1 ? 17F : 12F + i * 10F), width - 33 - 30, Ui.INK);
 		}
 
-		Ui.toggle(gfx, x + width - 28, y + 9, each.shown);
+		// Zu lange Beschreibungen stehen ganz in den Einstellungen.
+		Ui.left(gfx, Ui.wrap(each.info.get(), Type.TINY, width - 30, 1).get(0), Type.TINY, x + 8, y + 37F, width - 30, Ui.MUTED);
+		Ui.toggle(gfx, x + width - 27, y + 8, each.shown);
 		Action details = () -> {
 			this.module = each;
 			this.search.set("");
-
 			this.page = last = page(each);
-
+			this.tab = OPTIONS;
 			scrollBack();
 		};
 
 		hit(x, y, width, CARD, details, () -> switchModule(each));
-		hit(x + width - 34, y, 34, CARD / 2 + 4, () -> switchModule(each));
-		Icon.SLIDERS.paint(gfx, x + width - 23, y + 26, 9, hovered ? Ui.INK : Ui.OFF);
+		hit(x + width - 34, y, 34, 26, () -> switchModule(each));
+
+		if (hovered || Config.FAVORITES.contains(each.id)) {
+			star(gfx, each, x + width - 15, y + 31);
+		}
+		Icon.SLIDERS.paint(gfx, x + width - 29, y + 31, 9, hovered ? Ui.INK : Ui.OFF);
 	}
 
 	private void slide(Module each) {
@@ -420,40 +750,13 @@ final class Window implements View {
 
 	private int settings(Gfx gfx, int left, int top, int width) {
 		Module each = this.module;
-		slide(each);
-
-		for (String line : Ui.wrap(each.info.get(), Type.SMALL, width - 10, 2)) {
-			Ui.left(gfx, line, Type.SMALL, left, top + 5F, width, Ui.MUTED);
-			top += 10;
-		}
-
-		top += 5;
-
-		if (each instanceof HudModule hud) {
-			top = stage(gfx, hud, left, top, width);
-		} else if (each.previews) {
-			if (seen(top, 92)) {
-				backdrop(gfx, left, top, width, 92);
-				each.preview(gfx, left + width / 2F, top + 46F);
-			}
-
-			top += 92 + GAP;
-		}
-
-		boolean hovered = over(left, top, width, ROW);
-		Ui.sprite(gfx, hovered ? "soft_hover" : "soft", left, top, width, ROW);
-		Ui.left(gfx, T.t("Eingeschaltet", "Enabled"), Type.NORMAL, left + 9, top + ROW / 2F, 200, Ui.INK);
-		Ui.toggle(gfx, left + width - 29, top + 7, each.shown);
-		hit(left, top, width, ROW, () -> switchModule(each));
-		top += ROW + GAP;
-
 		Action changed = () -> {
 			each.changed();
 			Config.touch();
 		};
 		List<Setting> styling = each instanceof HudModule hud ? hud.styling : List.of();
 
-		for (Setting setting : each.settings) {
+		for (Setting setting : this.tab == OPTIONS ? each.settings : List.<Setting>of()) {
 			if (setting == each.pictured) {
 				top = pictures(gfx, each, left, top, width, changed);
 			} else if (!styling.contains(setting)) {
@@ -461,8 +764,16 @@ final class Window implements View {
 			}
 		}
 
-		if (each instanceof HudModule hud) {
-			top = heading(gfx, T.t("Aussehen", "Appearance"), left, top, width);
+		if (this.tab == OPTIONS && each instanceof HudModule && each.settings.size() == styling.size()) {
+			Ui.center(gfx, T.t("Hier gibt es nichts einzustellen. Aussehen und Platz findest du in den anderen Reitern", "Nothing to set here. See the other tabs for look and position"), Type.NORMAL, left + width / 2F, top + 30F, width - 20, Ui.MUTED);
+			return top + 50;
+		}
+
+		if (this.tab == OPTIONS && each instanceof HudModule) {
+			return top;
+		}
+
+		if (this.tab == LOOK && each instanceof HudModule hud) {
 			top = gallery(gfx, hud, left, top, width, hud.style.index, index -> {
 				hud.style.index = index;
 				changed.run();
@@ -472,14 +783,16 @@ final class Window implements View {
 				Notifications.show(Icon.PALETTE, hud.look().title.get(), T.t("Gilt jetzt für alle Anzeigen", "Now used by all displays"), Theme.current().bright);
 			});
 			top += 26;
+			top = row(gfx, hud.tone, left, top, width, changed);
+			return row(gfx, hud.cover, left, top, width, changed);
+		}
+
+		if (each instanceof HudModule hud) {
 			this.size.number = hud.scale;
 			top = row(gfx, this.size, left, top, width, () -> {
 				hud.scale(this.size.number);
 				Config.touch();
 			});
-			top = row(gfx, hud.tone, left, top, width, changed);
-			top = row(gfx, hud.cover, left, top, width, changed);
-			top = heading(gfx, T.t("Bedienung", "Controls"), left, top, width);
 		}
 
 		top = row(gfx, each.key, left, top, width, Config::touch);
@@ -519,19 +832,6 @@ final class Window implements View {
 	private static void backdrop(Gfx gfx, int left, int top, int width, int tall) {
 		Ui.picture(gfx, "textures/gui/ui/theme_" + Theme.current().key + ".png", 512, 320, left, top, width, tall, 0.12F);
 		Ui.sprite(gfx, "ring", left, top, width, tall);
-	}
-
-	/** Große Vorschau: die Anzeige, wie sie im Spiel aussieht. */
-	private int stage(Gfx gfx, HudModule hud, int left, int top, int width) {
-		sample(hud);
-		int tall = 92;
-
-		if (seen(top, tall)) {
-			backdrop(gfx, left, top, width, tall);
-			fit(gfx, hud, left, top, width, tall, 2F * hud.zoom());
-		}
-
-		return top + tall + GAP;
 	}
 
 	/** Auswahl aus kleinen Bildern, etwa die Formen des Logos. */
@@ -852,8 +1152,6 @@ final class Window implements View {
 	}
 
 	private int keys(Gfx gfx, int left, int top, int width) {
-		Ui.left(gfx, T.t("Klicke auf eine Taste und drücke die neue. Esc oder Rechtsklick entfernt sie.", "Click a key and press the new one. Esc or right-click removes it."), Type.SMALL, left, top + 5F, width, Ui.MUTED);
-		top += 15;
 		int right = left + width - 9;
 		Ui.sprite(gfx, "soft", left, top, width, ROW);
 		Icon.MONITOR.paint(gfx, left + 9, top + 7, 10, Theme.current().bright);
@@ -902,8 +1200,6 @@ final class Window implements View {
 	// ---------------------------------------------------------------- Profile
 
 	private int profiles(Gfx gfx, int left, int top, int width) {
-		Ui.left(gfx, T.t("Jedes Profil merkt sich alle Funktionen, Plätze und Tasten.", "Each profile remembers all modules, positions and keys."), Type.SMALL, left, top + 5F, width, Ui.MUTED);
-		top += 15;
 
 		for (String name : new ArrayList<>(Config.PROFILES)) {
 			boolean active = name.equals(Config.profile);
@@ -984,8 +1280,6 @@ final class Window implements View {
 	// ---------------------------------------------------------------- Design
 
 	private int design(Gfx gfx, int left, int top, int width) {
-		Ui.left(gfx, T.t("Gilt für alle Navira-Mods und den Launcher.", "Applies to all Navira mods and the launcher."), Type.SMALL, left, top + 5F, width, Ui.MUTED);
-		top += 15;
 		Theme[] themes = Theme.values();
 		int wide = (width - (themes.length - 1) * GAP) / themes.length;
 
@@ -1271,6 +1565,8 @@ final class Window implements View {
 			if (key.endsWith(".enter")) {
 				if (this.focus == this.newProfile) {
 					createProfile();
+				} else if (this.focus == this.friend) {
+					addFriend();
 				} else if (this.focus == this.newPlace) {
 					createPlace();
 				}

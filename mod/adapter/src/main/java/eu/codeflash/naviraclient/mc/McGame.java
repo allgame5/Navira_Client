@@ -1,12 +1,18 @@
 package eu.codeflash.naviraclient.mc;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import eu.codeflash.naviraclient.Game;
+import eu.codeflash.naviraclient.Link;
 import eu.codeflash.naviraclient.Theme;
 import eu.codeflash.naviraclient.Type;
 import eu.codeflash.naviraclient.View;
@@ -43,6 +49,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArrowItem;
@@ -50,6 +57,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -61,7 +69,10 @@ final class McGame implements Game {
 	private static final Map<String, ItemStack> SAMPLES = new HashMap<>();
 	private static final Map<String, SoundEvent> SOUNDS = new HashMap<>();
 
+	private static final Set<String> HORSES = Set.of("horse", "donkey", "mule", "skeleton_horse", "zombie_horse", "camel", "llama", "trader_llama");
+
 	private final KeyMapping menu;
+	private boolean hitboxes;
 	private int textures;
 	private CameraType view;
 	private String biomeId = "";
@@ -431,6 +442,49 @@ final class McGame implements Game {
 	}
 
 	@Override
+	public String itemName(int slot) {
+		return stack(slot).getHoverName().getString(60);
+	}
+
+	@Override
+	public int itemCount(int slot) {
+		return stack(slot).getCount();
+	}
+
+	@Override
+	public float cooldown(int slot) {
+		ItemStack stack = stack(slot);
+
+		if (MC.player == null || stack.isEmpty()) {
+			return 0F;
+		}
+
+		//#if MC >= 12102
+		return MC.player.getCooldowns().getCooldownPercent(stack, 0F);
+		//#else
+		return MC.player.getCooldowns().getCooldownPercent(stack.getItem(), 0F);
+		//#endif
+	}
+
+	@Override
+	public float using() {
+		if (MC.player == null || !MC.player.isUsingItem()) {
+			return -1F;
+		}
+
+		ItemStack stack = MC.player.getUseItem();
+		int ticks = stack.getUseDuration(MC.player);
+
+		// Bogen und Dreizack lassen sich beliebig lange halten, sind aber nach fester Zeit bereit.
+		if (ticks > 1000) {
+			String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+			ticks = id.equals("bow") ? 20 : id.equals("trident") ? 10 : 0;
+		}
+
+		return ticks <= 0 ? -1F : Math.min(1F, (float) MC.player.getTicksUsingItem() / ticks);
+	}
+
+	@Override
 	public int countItem(String id) {
 		if (MC.player == null) {
 			return 0;
@@ -508,6 +562,178 @@ final class McGame implements Game {
 		return player.getSkin().body().texturePath().toString();
 		//#else
 		return player.getSkin().texture().toString();
+		//#endif
+	}
+
+	private static String skin(PlayerInfo player) {
+		//#if MC >= 12109
+		return player.getSkin().body().texturePath().toString();
+		//#else
+		return player.getSkin().texture().toString();
+		//#endif
+	}
+
+	static String name(PlayerInfo player) {
+		//#if MC >= 12109
+		return player.getProfile().name();
+		//#else
+		return player.getProfile().getName();
+		//#endif
+	}
+
+	static UUID id(PlayerInfo player) {
+		//#if MC >= 12109
+		return player.getProfile().id();
+		//#else
+		return player.getProfile().getId();
+		//#endif
+	}
+
+	@Override
+	public String skin() {
+		return MC.player == null ? "" : skin(MC.player);
+	}
+
+	@Override
+	public List<Online> online() {
+		List<Online> players = new ArrayList<>();
+
+		if (MC.getConnection() == null || MC.player == null) {
+			return players;
+		}
+
+		for (PlayerInfo info : MC.getConnection().getListedOnlinePlayers()) {
+			String name = name(info);
+
+			// Manche Server füllen die Liste mit Platzhaltern auf.
+			if (!id(info).equals(MC.player.getUUID()) && name.matches("[A-Za-z0-9_]{1,16}")) {
+				Online player = new Online();
+				player.name = name;
+				player.skin = skin(info);
+				player.ping = info.getLatency();
+				player.navira = Link.usesNavira(id(info));
+				players.add(player);
+			}
+		}
+
+		players.sort(Comparator.comparing(player -> player.name, String.CASE_INSENSITIVE_ORDER));
+		return players;
+	}
+
+	@Override
+	public boolean lookingAt(Target out, double range) {
+		if (MC.level == null || MC.player == null) {
+			return false;
+		}
+
+		Vec3 eye = MC.player.getEyePosition();
+		Vec3 end = eye.add(MC.player.getLookAngle().scale(range));
+		Player nearest = null;
+		double best = range * range;
+
+		for (Player player : MC.level.players()) {
+			double distance = player.distanceToSqr(MC.player);
+
+			// Figuren des Servers sehen aus wie Spieler, stehen aber nicht in der Liste.
+			if (player != MC.player && distance < best && !player.isSpectator() && !player.isInvisibleTo(MC.player) && player.getBoundingBox().inflate(0.25).clip(eye, end).isPresent()
+					&& MC.getConnection() != null && MC.getConnection().getPlayerInfo(player.getUUID()) != null && MC.player.hasLineOfSight(player)) {
+				nearest = player;
+				best = distance;
+			}
+		}
+
+		return nearest != null && fill(nearest, out);
+	}
+
+	@Override
+	public int weather() {
+		return MC.level == null || !MC.level.isRaining() ? 0 : MC.level.isThundering() ? 2 : 1;
+	}
+
+	@Override
+	public String packs() {
+		StringBuilder packs = new StringBuilder();
+
+		for (String id : MC.getResourcePackRepository().getSelectedIds()) {
+			// Eingebaute und die von Mods fehlen, hier zählen nur selbst installierte.
+			if (id.startsWith("file/")) {
+				String name = id.substring(5).replaceAll("(?i)\\.zip$|§.", "").strip();
+				packs.insert(0, packs.isEmpty() ? name : name + ", ");
+			}
+		}
+
+		return packs.toString();
+	}
+
+	@Override
+	public boolean gliding() {
+		return MC.player != null && MC.player.isFallFlying();
+	}
+
+	private static net.minecraft.world.level.block.Block aimedBlock() {
+		return MC.level != null && MC.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? MC.level.getBlockState(hit.getBlockPos()).getBlock() : null;
+	}
+
+	@Override
+	public String blockId() {
+		var block = aimedBlock();
+		return block == null ? "" : BuiltInRegistries.BLOCK.getKey(block).toString();
+	}
+
+	@Override
+	public String blockName() {
+		var block = aimedBlock();
+		return block == null ? "" : block.getName().getString(60);
+	}
+
+	@Override
+	public boolean horse(double[] out) {
+		Entity entity = MC.player == null ? null : MC.player.getVehicle() != null ? MC.player.getVehicle() : MC.hitResult instanceof EntityHitResult hit ? hit.getEntity() : null;
+
+		if (!(entity instanceof LivingEntity living) || !HORSES.contains(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath())) {
+			return false;
+		}
+
+		double jump = living.getAttributeValue(Attributes.JUMP_STRENGTH);
+		out[0] = living.getAttributeValue(Attributes.MOVEMENT_SPEED) * 42.16;
+		out[1] = Math.max(0.0, -0.1817584952 * jump * jump * jump + 3.689713992 * jump * jump + 2.128599134 * jump - 0.343930367);
+		out[2] = living.getMaxHealth();
+		return true;
+	}
+
+	@Override
+	public int tnt(double[] places, int[] fuses) {
+		int count = 0;
+
+		if (MC.level != null) {
+			for (Entity entity : MC.level.entitiesForRendering()) {
+				if (entity instanceof PrimedTnt tnt) {
+					places[3 * count] = tnt.getX();
+					places[3 * count + 1] = tnt.getY();
+					places[3 * count + 2] = tnt.getZ();
+					fuses[count++] = tnt.getFuse();
+
+					if (count == fuses.length) {
+						break;
+					}
+				}
+			}
+		}
+
+		return count;
+	}
+
+	@Override
+	public void hitboxes(boolean on) {
+		if (this.hitboxes == on) {
+			return;
+		}
+
+		this.hitboxes = on;
+		//#if MC >= 12109
+		MC.debugEntries.setStatus(net.minecraft.client.gui.components.debug.DebugScreenEntries.ENTITY_HITBOXES, on ? net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.ALWAYS_ON : net.minecraft.client.gui.components.debug.DebugScreenEntryStatus.NEVER);
+		//#else
+		MC.getEntityRenderDispatcher().setRenderHitBoxes(on);
 		//#endif
 	}
 

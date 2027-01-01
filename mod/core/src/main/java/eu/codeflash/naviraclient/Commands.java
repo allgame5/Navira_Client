@@ -4,7 +4,7 @@ import java.util.Locale;
 
 /** Eigene Befehle. Sie beginnen mit einem Punkt und gehen nie an den Server. */
 final class Commands {
-	private static final String LIST = ".help  .toggle <modul>  .bind <modul> <taste|none>  .profile <name>  .theme <name>  .wp add|remove|list <name>  .config export|import|reset  .hud  .menu  .perf";
+	private static final String LIST = ".help  .toggle <modul>  .bind <modul> <taste|none>  .profile <name>  .theme <name>  .wp add|remove|list <name>  .config export|import|reset  .hud  .menu  .friend <name>  .calc <rechnung>  .perf";
 
 	private Commands() {
 	}
@@ -28,6 +28,14 @@ final class Commands {
 			case "theme", "design" -> theme(rest);
 			case "wp", "waypoint" -> waypoint(words);
 			case "config" -> config(rest);
+			case "friend", "freund", "f" -> {
+				if (rest.matches("[A-Za-z0-9_]{1,16}")) {
+					Social.add(rest);
+				} else {
+					tell(".friend <name>");
+				}
+			}
+			case "calc", "rechne" -> tell(rest + " = " + Calculator.solve(rest));
 			case "hud" -> Client.next(() -> Client.editHud(null));
 			case "menu" -> Client.next(Client::openMenu);
 			case "perf", "leistung" -> {

@@ -1,11 +1,17 @@
 package eu.codeflash.naviraclient.mc.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
 import eu.codeflash.naviraclient.Hooks;
 import net.minecraft.client.Minecraft;
 //#if MC >= 260200
 import net.minecraft.client.gui.Hud;
 //#else
 import net.minecraft.client.gui.Gui;
+//#endif
+//#if MC >= 12111
+import net.minecraft.resources.Identifier;
+//#else
+import net.minecraft.resources.ResourceLocation;
 //#endif
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +25,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Gui.class)
 //#endif
 abstract class HudMixin {
+	//#if MC >= 260000
+	@Inject(method = "extractTextureOverlay", at = @At("HEAD"), cancellable = true)
+	private void navira$pumpkin(CallbackInfo ci, @Local(argsOnly = true) Identifier texture) {
+	//#elif MC >= 12111
+	@Inject(method = "renderTextureOverlay", at = @At("HEAD"), cancellable = true)
+	private void navira$pumpkin(CallbackInfo ci, @Local(argsOnly = true) Identifier texture) {
+	//#else
+	@Inject(method = "renderTextureOverlay", at = @At("HEAD"), cancellable = true)
+	private void navira$pumpkin(CallbackInfo ci, @Local(argsOnly = true) ResourceLocation texture) {
+	//#endif
+		if (Hooks.noPumpkin && texture.getPath().contains("pumpkin")) {
+			ci.cancel();
+		}
+	}
+
 	@Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)
 	private void navira$scoreboard(CallbackInfo ci) {
 		if (Hooks.hideScoreboard) {

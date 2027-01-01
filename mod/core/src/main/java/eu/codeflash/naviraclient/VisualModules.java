@@ -4,13 +4,15 @@ import java.util.List;
 
 /** Änderungen am Aussehen der Welt. Sie setzen nur Werte in {@link Hooks}, gezeichnet wird im Adapter. */
 final class VisualModules {
+	static final Badge BADGE = new Badge();
+
 	private VisualModules() {
 	}
 
 	static void add(List<Module> modules) {
 		modules.add(new Fullbright());
 		modules.add(new Nametags());
-		modules.add(new Badge());
+		modules.add(BADGE);
 		modules.add(new CustomTime());
 		modules.add(new Weather());
 		modules.add(new Particles());
@@ -71,7 +73,7 @@ final class VisualModules {
 	}
 
 	/** Navira-Logo bei allen, die gerade mit dem Client spielen. Wer das ist, weiß NaviraCORE. */
-	private static final class Badge extends Module {
+	static final class Badge extends Module {
 		private static final int CELL = 96;
 		/** Reihenfolge wie in tools/icons.py. */
 		private final Setting.Choice look = choice("look", "Form", "Shape", "square", "Kachel", "Tile", "logo", "Logo", "Logo", "round", "Kreis", "Circle", "plain", "Buchstabe", "Letter",
@@ -82,6 +84,9 @@ final class VisualModules {
 		private final Setting.Choice place = choice("place", "Platz", "Position", "before", "Vor dem Namen", "Before the name", "after", "Dahinter", "After it");
 		private final Setting.Toggle tab = toggle("tab", "In der Spielerliste (Tab)", "In the player list (tab)", true);
 		private final Setting.Toggle tag = toggle("tag", "Über den Spielern", "Above players", true);
+		private final Setting.Toggle chat = toggle("chat", "Vor Nachrichten im Chat", "Before messages in chat", true);
+		private final Setting.Choice names = choice("names", "Namen der Navira-Spieler", "Names of Navira players", "normal", "Wie sie sind", "As they are", "color", "In Logofarbe", "Logo color", "gradient", "Verlauf", "Gradient");
+		private final Setting.Color second = color("second", "Zweite Farbe im Verlauf", "Second gradient color", "#B07CFF");
 		private final Setting.Toggle show = toggle("show", "Anderen zeigen, dass ich Navira nutze", "Show others that I use Navira", true);
 
 		Badge() {
@@ -100,13 +105,16 @@ final class VisualModules {
 				Hooks.badgeTab = this.tab.on;
 				Hooks.badgeName = this.tag.on;
 				Hooks.badgeOwn = this.show.on;
+				Hooks.badgeChat = this.chat.on;
+				Hooks.badgeNames = this.names.index;
+				Hooks.badgeSecond = this.second.argb();
 			}
 		}
 
 		@Override
 		void disabled() {
 			Hooks.badge = -1;
-			Hooks.badgeTab = Hooks.badgeName = Hooks.badgeOwn = false;
+			Hooks.badgeTab = Hooks.badgeName = Hooks.badgeOwn = Hooks.badgeChat = false;
 			Link.players().stop();
 		}
 
@@ -143,6 +151,11 @@ final class VisualModules {
 			}
 		}
 
+		/** Das Logo, wie es gerade eingestellt ist. */
+		void logo(Gfx gfx, int x, int y, int size) {
+			badge(gfx, this.look.index, x, y, size);
+		}
+
 		@Override
 		void picture(Gfx gfx, int index, int centerX, int centerY) {
 			badge(gfx, index, centerX - 10, centerY - 10, 20);
@@ -172,7 +185,18 @@ final class VisualModules {
 				badge(gfx, this.look.index, at, Math.round(middle - size / 2F), size);
 			}
 
-			label.left(gfx, logo && !this.place.is("after") ? left + size + 3 : left, middle, Ui.WHITE, false);
+			float start = logo && !this.place.is("after") ? left + size + 3 : left;
+
+			if (!logo || this.names.index == 0) {
+				label.left(gfx, start, middle, Ui.WHITE, false);
+				return;
+			}
+
+			for (int i = 0; i < name.length(); i++) {
+				Label letter = Label.of(name.substring(i, i + 1), plate ? Type.HEAD : Type.NORMAL);
+				letter.left(gfx, start, middle, Hooks.blend(this.color.argb(), this.second.argb(), this.names.index == 1 ? 0F : (float) i / Math.max(1, name.length() - 1)), false);
+				start += Label.of(name.substring(0, i + 1), letter.type).width - (i == 0 ? 0 : Label.of(name.substring(0, i), letter.type).width);
+			}
 		}
 	}
 

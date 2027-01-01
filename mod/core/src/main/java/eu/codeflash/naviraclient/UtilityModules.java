@@ -136,7 +136,7 @@ final class UtilityModules {
 	}
 
 	private static final class Stopwatch extends HudModule.Value {
-		private final Setting.Key start = key("start", "Start und Stopp", "Start and stop", "key.keyboard.k");
+		private final Setting.Key start = key("start", "Start und Stopp", "Start and stop", "key.keyboard.h");
 		private final Setting.Key clear = key("clear", "Auf null", "Reset to zero", "");
 		private long before;
 		private long since;
@@ -185,7 +185,7 @@ final class UtilityModules {
 
 	private static final class CopyCoordinates extends Module {
 		private final Setting.Choice format = choice("format", "Format", "Format", "plain", "X Y Z", "X Y Z", "named", "Mit Namen", "Named", "command", "/tp-Befehl", "/tp command");
-		private final Setting.Key copy = key("copy", "Kopieren", "Copy", "key.keyboard.o");
+		private final Setting.Key copy = key("copy", "Kopieren", "Copy", "key.keyboard.u");
 
 		CopyCoordinates() {
 			super("copycoords", Category.UTILITY, Icon.COPY, false, "", T.of("Koordinaten kopieren", "Copy Coordinates"), T.of("Deine Position auf Tastendruck in die Zwischenablage", "Your position to the clipboard with a key"));

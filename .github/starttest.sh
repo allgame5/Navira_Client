@@ -8,6 +8,8 @@ lauf="build/mc/$mc/run"
 mkdir -p "$lauf" bilder
 # Ohne Grafikkarte läuft OpenGL auf dem Testrechner zuverlässiger als Vulkan (ab 26.x wählbar).
 printf 'version:999999\nlang:de_de\npreferredGraphicsBackend:"opengl"\nonboardAccessibility:false\nskipMultiplayerWarning:true\nnarrator:0\nrenderDistance:4\nsimulationDistance:5\nmaxFps:60\nenableVsync:false\ntutorialStep:none\npauseOnLostFocus:false\njoinedFirstServer:true\nbobView:false\nsoundCategory_music:0.0\n' > "$lauf/options.txt"
+# NaviraSOCIALS soll im Test nie den echten Server ansprechen.
+mkdir -p "$lauf/config" && echo '{"server":"127.0.0.1:1"}' > "$lauf/config/navirasocials.json"
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 SDL_AUDIODRIVER=dummy ALSOFT_DRIVERS=null NAVIRA_SHARED_DIR="$PWD/$lauf/navira"
 Xvfb :99 -screen 0 1280x720x24 +extension GLX +render -noreset 2> /dev/null &
 sleep 2

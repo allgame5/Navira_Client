@@ -317,7 +317,7 @@ for scale in range(1, 7):
     save(badge_sheet(8 * scale), f"font/badge_{scale}", blur=False)
     lower, upper = ("".join(chr(start + i) for i in range(len(BADGES))) for start in (0xE001, 0xE021))
     (assets.parent / f"font/badge_{scale}.json").write_text(json.dumps({"providers": [
-        {"type": "space", "advances": {chr(0xE000): -9}},
+        {"type": "space", "advances": {chr(0xE000): -9, chr(0xE010): 2}},
         {"type": "bitmap", "file": f"naviraclient:font/badge_{scale}.png", "height": 8, "ascent": 7, "chars": [lower, upper]},
     ]}, indent=2) + "\n")
 save(badge_sheet(96), "gui/badge")

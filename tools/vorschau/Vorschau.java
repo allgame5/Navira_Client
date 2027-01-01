@@ -36,6 +36,7 @@ public final class Vorschau implements Game, Gfx {
 		Vorschau v = new Vorschau();
 		v.base = Font.createFont(Font.TRUETYPE_FONT, new File(assets, "font/rubik.ttf"));
 		Client.start(v);
+		Social.example(java.util.Set.of("Alex_2011", "Luna_Mia"), java.util.Set.of("ErzJana"), java.util.Map.of("Notch", "1"));
 		Client.testAll(false);
 		Config.animations = false;
 		Client.tick();
@@ -54,12 +55,12 @@ public final class Vorschau implements Game, Gfx {
 		Client.testAll(false);
 		for (Window.Page page : Window.Page.values()) v.shot(out, "menu-" + page.name().toLowerCase(), new Window(page));
 		Window w = new Window(Window.Page.PVP);
-		v.frame(w); w.click(260, 185, 0);
+		v.frame(w); w.click(200, 100, 0);
 		v.shot(out, "menu-detail", w);
 		v.shot(out, "menu-fadenkreuz", new Window(Client.module("crosshair")));
 		v.shot(out, "menu-logo", new Window(Client.module("badge")));
 		v.shot(out, "menu-anzeige", new Window(Client.module("target")));
-		w = new Window(Client.module("coordinates")); v.frame(w); w.scroll(300, 200, -6.2F);
+		w = Window.look(Client.module("coordinates"));
 		v.shot(out, "menu-galerie", w);
 		Client.testAll(true); Client.testStyles();
 		((HudModule) Client.module("keystrokes")).style.index = 3; ((HudModule) Client.module("potions")).style.index = 1;
@@ -211,6 +212,26 @@ public final class Vorschau implements Game, Gfx {
 	@Override public int itemDamage(int slot) { return new int[] { 40, 300, 420, 20, 900, 0 }[slot]; }
 	@Override public int itemMaxDamage(int slot) { return new int[] { 363, 528, 495, 429, 1561, 336 }[slot]; }
 	@Override public String itemId(int slot) { return slot == OFF_HAND ? "minecraft:shield" : "minecraft:bow"; }
+	@Override public String itemName(int slot) { return "Diamantschwert"; }
+	@Override public int itemCount(int slot) { return 3; }
+	@Override public java.util.List<Online> online() {
+		java.util.List<Online> all = new java.util.ArrayList<>();
+		int i = 0;
+		for (String n : "Alex_2011 BauLisa CreeperKalle DiamantTom ErzJana FynnPvP Holzfuchs Luna_Mia Notch RedstoneRobin Steve Zoe".split(" ")) { Online o = new Online(); o.name = n; o.ping = 18 + 23 * i % 190; o.navira = i++ % 3 == 0; all.add(o); }
+		return all;
+	}
+	@Override public String skin() { return "minecraft:skin"; }
+	@Override public boolean lookingAt(Target out, double range) { out.name = "Steve"; return true; }
+	@Override public int weather() { return 1; }
+	@Override public String packs() { return "Faithful 32x"; }
+	@Override public boolean gliding() { return false; }
+	@Override public String blockId() { return "minecraft:diamond_ore"; }
+	@Override public String blockName() { return "Diamanterz"; }
+	@Override public boolean horse(double[] out) { return false; }
+	@Override public int tnt(double[] places, int[] fuses) { return 0; }
+	@Override public float cooldown(int slot) { return 0.4F; }
+	@Override public float using() { return -1F; }
+	@Override public void hitboxes(boolean on) { }
 	@Override public int countItem(String id) { return 7; }
 	@Override public int countArrows() { return 64; }
 	@Override public boolean itemExists(String id) { return true; }

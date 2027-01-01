@@ -24,7 +24,7 @@ import net.minecraft.world.entity.LivingEntity;
 final class SelfTest {
 	static final boolean WANTED = Boolean.getBoolean("naviraclient.selftest");
 	private static final Minecraft MC = Minecraft.getInstance();
-	private static final String[] PAGES = { "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR", "target", "badge", "coordinates" };
+	private static final String[] PAGES = { "HOME", "PLAYERS", "HUD", "PVP", "VISUALS", "UTILITY", "WAYPOINTS", "KEYS", "PROFILES", "DESIGN", "EDITOR", "target", "badge", "friendrequest", "coordinates#look" };
 
 	private static int step;
 	private static int wait;
@@ -153,7 +153,7 @@ final class SelfTest {
 				for (String command : new String[] { "gamerule doDaylightCycle false", "gamerule doMobSpawning false", "gamerule advance_time false", "gamerule spawn_mobs false", "time set 6000", "kill @e[type=!player]", "item replace entity @a armor.head with minecraft:diamond_helmet",
 						"item replace entity @a armor.chest with minecraft:diamond_chestplate", "item replace entity @a armor.legs with minecraft:iron_leggings", "item replace entity @a armor.feet with minecraft:golden_boots",
 						"item replace entity @a weapon.mainhand with minecraft:bow", "give @a minecraft:arrow 40", "give @a minecraft:golden_apple 5", "give @a minecraft:ender_pearl 3", "effect give @a minecraft:speed 90 1",
-						"effect give @a minecraft:regeneration 60 4" }) {
+						"effect give @a minecraft:regeneration 60 4", "say <Navira> Hallo aus dem Test" }) {
 					command(command);
 				}
 
@@ -191,6 +191,8 @@ final class SelfTest {
 				double[] measured = Client.measure();
 				System.out.printf(java.util.Locale.ROOT, "NAVIRA_MESSUNG Standard: %.1f us je Bild, %.1f us je Tick%n", measured[0], measured[1]);
 				Client.testAll(true);
+				command("summon minecraft:tnt 2.6 200 5 {fuse:32000}");
+				command("summon minecraft:horse -3 200 5 {NoAI:1b,Silent:1b,Tame:1b}");
 				// Alles gleichzeitig soll nicht dunkel, vernebelt oder voller Regen sein.
 				next(40);
 			}
@@ -261,7 +263,7 @@ final class SelfTest {
 					String own = Tweaks.tab(MC.getConnection().getPlayerInfo(MC.player.getUUID()), net.minecraft.network.chat.Component.literal("x")).getString();
 					String other = Tweaks.badge(new java.util.UUID(1L, 2L), net.minecraft.network.chat.Component.literal("x"), 2).getString();
 
-					if (!own.endsWith(" x") || own.length() != 5 || !other.equals("x")) {
+					if (!own.endsWith("\uE010x") || own.length() != 5 || !other.equals("x")) {
 						finish(false, "Navira-Logo " + own + " / " + other);
 						return;
 					}
@@ -331,21 +333,21 @@ final class SelfTest {
 					return;
 				}
 
-				if (PAGES[page].equals("coordinates") && tries++ == 0) {
-					// Bis zur Auswahl der Stile.
-					view.mouseScrolled(view.width * 0.6, view.height * 0.6, 0.0, -6.2);
-					wait = 30;
-					return;
-				}
-
-				picture("seite-" + PAGES[page++].toLowerCase(java.util.Locale.ROOT));
+				picture("seite-" + PAGES[page++].toLowerCase(java.util.Locale.ROOT).replace("#", "-"));
 				step = 15;
 				wait = 30;
 			}
 			case 17 -> {
 				picture("aus");
+				boolean socials = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("navirasocials");
+
+				if (eu.codeflash.naviraclient.Social.installed() != socials) {
+					finish(false, "NaviraSOCIALS " + socials);
+					return;
+				}
+
 				tries = 0;
-				boolean clean = Hooks.time == -1L && Hooks.rain < 0F && Hooks.wings == 0 && !Hooks.noHurtCam && !Hooks.hideScoreboard && !MC.options.keyShift.isDown() && !MC.options.keySprint.isDown() && Hooks.brightness == 0.0 && Hooks.fogDistance == 1F && MC.options.gamma().get() <= 1.0;
+				boolean clean = Hooks.time == -1L && Hooks.rain < 0F && Hooks.wings == 0 && !Hooks.noHurtCam && !Hooks.hideScoreboard && !MC.options.keyShift.isDown() && !MC.options.keySprint.isDown() && Hooks.brightness == 0.0 && Hooks.fogDistance == 1F && Hooks.fire == 0 && !Hooks.noTotem && !Hooks.noPumpkin && !Hooks.noToasts && !Hooks.tabPing && Hooks.idleFps == 0 && MC.options.gamma().get() <= 1.0;
 
 				if (!clean) {
 					finish(false, "Ausschalten räumt nicht auf");
