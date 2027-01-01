@@ -36,7 +36,7 @@ public final class Vorschau implements Game, Gfx {
 		Vorschau v = new Vorschau();
 		v.base = Font.createFont(Font.TRUETYPE_FONT, new File(assets, "font/rubik.ttf"));
 		Client.start(v);
-		Social.example(java.util.Set.of("Alex_2011", "Luna_Mia"), java.util.Set.of("ErzJana"), java.util.Map.of("Notch", "1"));
+		Social.example(java.util.Set.of("Alex_2011", "Luna_Mia"), java.util.Set.of("ErzJana"), java.util.Map.of("Notch", "1"), java.util.Set.of(java.util.UUID.nameUUIDFromBytes("BauLisa".getBytes()), java.util.UUID.nameUUIDFromBytes("Zoe".getBytes())));
 		Client.testAll(false);
 		Config.animations = false;
 		Client.tick();
@@ -217,7 +217,7 @@ public final class Vorschau implements Game, Gfx {
 	@Override public java.util.List<Online> online() {
 		java.util.List<Online> all = new java.util.ArrayList<>();
 		int i = 0;
-		for (String n : "Alex_2011 BauLisa CreeperKalle DiamantTom ErzJana FynnPvP Holzfuchs Luna_Mia Notch RedstoneRobin Steve Zoe".split(" ")) { Online o = new Online(); o.name = n; o.ping = 18 + 23 * i % 190; o.navira = i++ % 3 == 0; all.add(o); }
+		for (String n : "Alex_2011 BauLisa CreeperKalle DiamantTom ErzJana FynnPvP Holzfuchs Luna_Mia Notch RedstoneRobin Steve Zoe".split(" ")) { Online o = new Online(); o.name = n; o.id = java.util.UUID.nameUUIDFromBytes(n.getBytes()); o.ping = 18 + 23 * i % 190; o.navira = i++ % 3 == 0; all.add(o); }
 		return all;
 	}
 	@Override public String skin() { return "minecraft:skin"; }

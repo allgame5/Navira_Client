@@ -18,6 +18,7 @@ public interface Game {
 	/** Ein Lebewesen, soweit der Client es kennt. Wird wiederverwendet, damit nichts neu angelegt werden muss. */
 	final class Target {
 		public int id, hurtTime, armor;
+		public java.util.UUID uuid;
 		public String name = "";
 		public float health, maxHealth, distance, height;
 		public double x, y, z;
@@ -30,7 +31,9 @@ public interface Game {
 	final class Online {
 		public String name = "", skin = "";
 		public int ping;
-		public boolean navira;
+		public java.util.UUID id;
+		/** Spielt mit Navira Client, benutzt NaviraSOCIALS. */
+		public boolean navira, socials;
 	}
 
 	// Text und Bild

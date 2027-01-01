@@ -27,7 +27,7 @@ Design und Einstellungen gelten in jeder Instanz auf diesem PC, mit NaviraCORE a
 - **Menü:** Schalter an der Karte oder Rechtsklick schaltet um, ein Klick auf die Karte öffnet die Einstellungen. Einfach lostippen sucht.
 - **Favoriten:** Der Stern an jeder Funktion legt sie auf die Startseite.
 - **Pakete:** legen ein eigenes Profil an, dein bisheriges bleibt unverändert.
-- **Freunde:** Spieler ansehen und `G` drücken, oder im Menü auf „Spieler“ gehen, oder `.friend <name>` schreiben. Dafür muss [NaviraSOCIALS](https://github.com/allgame5/NaviraSOCIALS/releases/latest) installiert sein. Hat der andere schon angefragt, nimmt dieselbe Taste an.
+- **Freunde:** Mit dem Mausrad auf einen Spieler klicken, fertig. `G` öffnet die Liste aller, die hier Navira Client oder NaviraSOCIALS benutzen, dort genügt ein Klick. Auch `.friend <name>` geht. Kommt eine Anfrage an, nimmst du sie mit `G` an. Dafür muss [NaviraSOCIALS](https://github.com/allgame5/NaviraSOCIALS/releases/latest) installiert sein. Wer nur NaviraSOCIALS hat, erscheint ab NaviraSOCIALS 1.9.0.
 - **HUD-Editor:** ziehen verschiebt, die vier Ecken oder das Mausrad ändern die Größe. Ein Klick zeigt eine Leiste mit Stil, Größe, Einstellungen, Zurücksetzen und Ausschalten. Rechtsklick öffnet die Einstellungen, `Tab` wechselt den Stil, `Entf` schaltet aus, Pfeiltasten verschieben fein.
 - **Stil für alle:** Seite „Design“ im Menü.
 - **Tasten am Anfang:** `C` Zoom, `M` Wegpunkt speichern, `G` Freundschaftsanfrage, linke Alt-Taste Freelook, `H` Stoppuhr, `U` Koordinaten kopieren (die letzten drei nur wenn eingeschaltet).
@@ -51,7 +51,7 @@ Befehle im Chat gehen nie an den Server:
 
 ## Gut zu wissen
 
-- **Navira-Logo:** Auf einem Server fragt die Mod alle 30 Sekunden den Server von [NaviraCORE](https://github.com/allgame5/NaviraCORE), wer gerade mit Navira spielt, und meldet sich selbst dort. Der bekommt Name und UUID deines Minecraft-Kontos, aber nicht, wo du spielst oder wen du siehst. Der Schalter „Anderen zeigen, dass ich Navira nutze“ blendet dein Logo bei allen aus. Ist die ganze Funktion aus, gibt es keine Verbindung. Auf Servern ohne echte Minecraft-Konten sind andere Spieler nicht zu erkennen.
+- **Navira-Logo:** Auf einem Server fragt die Mod alle 30 Sekunden den Server von [NaviraCORE](https://github.com/allgame5/NaviraCORE), wer gerade mit Navira spielt, und meldet sich selbst dort. Der bekommt Name und UUID deines Minecraft-Kontos, aber nicht, wo du spielst oder wen du siehst. Der Schalter „Anderen zeigen, dass ich Navira nutze“ blendet dein Logo bei allen aus. Ist die ganze Funktion aus, gibt es keine Verbindung, außer solange du die Seite „Spieler“ geöffnet hast. Auf Servern ohne echte Minecraft-Konten sind andere Spieler nicht zu erkennen.
 - Manche Server verbieten einzelne Funktionen, zum Beispiel Freelook, Wegpunkte, Auto Text oder Dauersprint. Halte dich an ihre Regeln.
 - Flügel, Tageszeit, Wetter und Namensschilder siehst nur du.
 - Die Linienbreite der Block-Markierung wirkt ab Minecraft 1.21.11.

@@ -608,6 +608,7 @@ final class McGame implements Game {
 			// Manche Server füllen die Liste mit Platzhaltern auf.
 			if (!id(info).equals(MC.player.getUUID()) && name.matches("[A-Za-z0-9_]{1,16}")) {
 				Online player = new Online();
+				player.id = id(info);
 				player.name = name;
 				player.skin = skin(info);
 				player.ping = info.getLatency();
@@ -743,6 +744,7 @@ final class McGame implements Game {
 		}
 
 		out.id = living.getId();
+		out.uuid = living.getUUID();
 		out.name = living.getName().getString(40);
 		out.health = living.getHealth();
 		out.maxHealth = living.getMaxHealth();

@@ -1006,29 +1006,59 @@ final class ExtraModules {
 
 	private static final class FriendRequest extends Module implements Client.Overlay {
 		private static final double RANGE = 24.0;
-		private final Setting.Key send = key("send", "Anfrage schicken", "Send request", "key.keyboard.g");
+		private static final String CLICK = "key.mouse.middle";
+		private static final long ASK_NANOS = 20_000_000_000L;
+
+		private final Setting.Toggle click = toggle("click", "Klick mit dem Mausrad auf Spieler", "Middle-click on players", true);
+		private final Setting.Key send = key("send", "Anfrage schicken, annehmen oder Liste öffnen", "Send, accept or open the list", "key.keyboard.g");
 		private final Setting.Toggle hint = toggle("hint", "Hinweis unter dem Fadenkreuz", "Hint below the crosshair", true);
+		private final Setting.Toggle ask = toggle("ask", "Neue Anfragen gleich im Spiel annehmen", "Accept new requests right in the game", true);
 		private final Game.Target target = new Game.Target();
+		private final java.util.Set<String> asked = new java.util.HashSet<>();
 		private Label cap, text;
 		private int wait;
+		/** Dessen Anfrage gerade unter dem Fadenkreuz steht. */
+		private String from = "";
+		private long until;
 
 		FriendRequest() {
-			super("friendrequest", Category.UTILITY, Icon.USERS, true, "", T.of("Freundschaftsanfrage", "Friend Request"), T.of("Spieler ansehen und Taste drücken", "Look at a player and press the key"));
+			super("friendrequest", Category.UTILITY, Icon.USERS, true, "", T.of("Freundschaftsanfrage", "Friend Request"), T.of("Mausrad-Klick auf einen Spieler genügt", "Just middle-click a player"));
 		}
 
 		@Override
 		boolean pressed(String key) {
-			if (!on() || !key.equals(this.send.bound) || Client.game().serverAddress().isEmpty()) {
+			boolean clicked = this.click.on && key.equals(CLICK);
+
+			if (!on() || !clicked && !key.equals(this.send.bound)) {
 				return super.pressed(key);
 			}
 
-			if (Client.game().lookingAt(this.target, RANGE)) {
+			boolean found = !Client.game().serverAddress().isEmpty() && Client.game().lookingAt(this.target, RANGE);
+
+			if (clicked) {
+				// Mit dem Mausrad nimmt man sonst Blöcke auf. Nur wenn es wirklich passt, geht etwas raus.
+				if (found && Social.reachable(this.target) && open(this.target.name)) {
+					Social.add(this.target.name);
+				}
+			} else if (!this.from.isEmpty()) {
+				Social.add(this.from);
+				this.from = "";
+			} else if (!found) {
+				Client.openPlayers();
+			} else if (Social.reachable(this.target) || !Social.looksUp()) {
 				Social.add(this.target.name);
 			} else {
-				Notifications.show(Icon.USERS, T.t("Freundschaftsanfrage", "Friend request"), T.t("Schau dabei einen Spieler an", "Look at a player while pressing it"), Ui.YELLOW);
+				Notifications.show(Icon.USERS, this.target.name, T.t("Hat weder Navira Client noch NaviraSOCIALS", "Uses neither Navira Client nor NaviraSOCIALS"), Ui.YELLOW);
 			}
 
+			this.text = null;
+			this.wait = 10;
 			return true;
+		}
+
+		private static boolean open(String name) {
+			Social.Relation relation = Social.of(name);
+			return relation == Social.Relation.NONE || relation == Social.Relation.RECEIVED;
 		}
 
 		@Override
@@ -1045,14 +1075,33 @@ final class ExtraModules {
 			this.wait = 4;
 			this.text = null;
 
-			if (this.hint.on && !this.send.bound.isEmpty() && !Client.game().serverAddress().isEmpty() && Social.ready() && Client.game().lookingAt(this.target, RANGE)) {
-				Social.Relation relation = Social.of(this.target.name);
+			if (!Social.ready()) {
+				this.from = "";
+				return;
+			}
 
-				if (relation == Social.Relation.NONE || relation == Social.Relation.RECEIVED) {
-					this.cap = Label.update(this.cap, Client.game().keyLabel(this.send.bound), Type.SMALL);
-					this.text = Label.of(this.target.name + (relation == Social.Relation.NONE ? T.t(" als Freund hinzufügen", ": send friend request") : T.t(": Anfrage annehmen", ": accept request")), Type.SMALL);
+			for (String name : Social.waiting()) {
+				if (this.ask.on && this.asked.add(name)) {
+					this.from = name;
+					this.until = System.nanoTime() + ASK_NANOS;
 				}
 			}
+
+			if (!this.from.isEmpty() && (System.nanoTime() > this.until || Social.of(this.from) != Social.Relation.RECEIVED)) {
+				this.from = "";
+			}
+
+			if (!this.from.isEmpty() && !this.send.bound.isEmpty()) {
+				show(this.send.bound, T.t("Freundschaftsanfrage von " + this.from + " annehmen", "Accept friend request from " + this.from));
+			} else if (this.hint.on && (this.click.on || !this.send.bound.isEmpty()) && !Client.game().serverAddress().isEmpty() && Client.game().lookingAt(this.target, RANGE) && Social.reachable(this.target) && open(this.target.name)) {
+				boolean received = Social.of(this.target.name) == Social.Relation.RECEIVED;
+				show(this.click.on ? CLICK : this.send.bound, this.target.name + (received ? T.t(": Anfrage annehmen", ": accept request") : T.t(" als Freund hinzufügen", ": send friend request")));
+			}
+		}
+
+		private void show(String key, String what) {
+			this.cap = Label.update(this.cap, key.equals(CLICK) ? T.t("Mausrad", "Middle click") : Client.game().keyLabel(key), Type.SMALL);
+			this.text = Label.of(what, Type.SMALL);
 		}
 
 		@Override

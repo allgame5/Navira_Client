@@ -219,6 +219,10 @@ public final class Client {
 		}
 	}
 
+	static void openPlayers() {
+		game.show(new Window(Window.Page.PLAYERS));
+	}
+
 	/** Mausrad im Spiel. {@code true}: Die Hotbar soll sich nicht bewegen. */
 	public static boolean scroll(double amount) {
 		return ready && inWorld && !game.screenOpen() && UtilityModules.ZOOM.scroll(amount);

@@ -357,7 +357,7 @@ final class Window implements View {
 
 		return switch (this.page) {
 			case HOME -> T.t("Alles Wichtige auf einen Blick", "Everything important at a glance");
-			case PLAYERS -> T.t("Wer online ist. Freundschaftsanfragen gehen über NaviraSOCIALS", "Who is online. Friend requests go through NaviraSOCIALS");
+			case PLAYERS -> T.t("Wer hier Navira Client oder NaviraSOCIALS benutzt", "Who uses Navira Client or NaviraSOCIALS here");
 			case WAYPOINTS -> T.t("Orte in dieser Welt", "Places in this world");
 			case SCREENSHOTS -> T.t("Ein Klick öffnet das Bild", "Click a picture to open it");
 			case KEYS -> T.t("Klicken und neue Taste drücken. Esc oder Rechtsklick entfernt sie", "Click and press a new key. Esc or right-click removes it");
@@ -553,11 +553,24 @@ final class Window implements View {
 
 		if (System.nanoTime() - this.playersLoaded > PLAYERS_NANOS) {
 			this.playersLoaded = System.nanoTime();
-			this.players = Client.game().online();
+
+			// Ist das Logo aus, läuft die Liste der Navira-Spieler nur, solange diese Seite offen ist.
+			if (!VisualModules.BADGE.on() && !Client.game().serverAddress().isEmpty()) {
+				Link.players().watch(false);
+			}
+
+			this.players = friendly(Client.game().online());
+		}
+
+		if (!Link.KNOWS_PLAYERS && !Client.game().serverAddress().isEmpty()) {
+			Ui.sprite(gfx, "soft", left, top, width, ROW);
+			Icon.ALERT.paint(gfx, left + 9, top + 7, 10, Ui.YELLOW);
+			Ui.left(gfx, T.t("Andere mit Navira Client erkennt die Mod nur zusammen mit NaviraCORE", "Recognizing others with Navira Client needs the mod NaviraCORE"), Type.NORMAL, left + 26, top + ROW / 2F, width - 34, Ui.INK);
+			top += ROW + GAP;
 		}
 
 		if (this.players.isEmpty()) {
-			Ui.center(gfx, T.t("Hier ist gerade niemand außer dir", "There is nobody here but you"), Type.NORMAL, left + width / 2F, top + 40F, width, Ui.MUTED);
+			Ui.center(gfx, T.t("Hier benutzt gerade niemand sonst Navira Client oder NaviraSOCIALS", "Nobody else here uses Navira Client or NaviraSOCIALS"), Type.NORMAL, left + width / 2F, top + 40F, width, Ui.MUTED);
 			return top + 60;
 		}
 
@@ -573,6 +586,24 @@ final class Window implements View {
 		}
 
 		return top + (this.players.size() + 1) / 2 * 36;
+	}
+
+	/** Nur wer Navira Client oder NaviraSOCIALS benutzt. Offene Anfragen an mich stehen oben. */
+	private static List<Game.Online> friendly(List<Game.Online> all) {
+		java.util.Set<java.util.UUID> users = Social.users(all.stream().map(each -> each.id).toList());
+		List<Game.Online> shown = new ArrayList<>();
+
+		for (Game.Online each : all) {
+			Social.Relation relation = Social.of(each.name);
+			each.socials = relation != Social.Relation.NONE || users.contains(each.id);
+
+			if (each.navira || each.socials) {
+				shown.add(each);
+			}
+		}
+
+		shown.sort(java.util.Comparator.comparing(each -> Social.of(each.name) != Social.Relation.RECEIVED));
+		return shown;
 	}
 
 	private void player(Gfx gfx, Game.Online each, int x, int y, int width) {
@@ -592,7 +623,7 @@ final class Window implements View {
 			VisualModules.BADGE.logo(gfx, x + 36 + Math.min(space - 14, name.width), y + 6, 9);
 		}
 
-		Ui.left(gfx, each.ping + " ms" + (each.navira ? "  ·  Navira Client" : ""), Type.TINY, x + 32, y + 21F, space, each.ping < 100 ? Ui.GREEN : each.ping < 200 ? Ui.YELLOW : Ui.DANGER);
+		Ui.left(gfx, each.ping + " ms" + (each.navira ? "  ·  Navira Client" : "  ·  NaviraSOCIALS"), Type.TINY, x + 32, y + 21F, space, each.ping < 100 ? Ui.GREEN : each.ping < 200 ? Ui.YELLOW : Ui.DANGER);
 		int right = x + width - 6;
 
 		if (!Social.ready()) {

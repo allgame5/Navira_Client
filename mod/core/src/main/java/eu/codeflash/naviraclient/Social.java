@@ -1,11 +1,14 @@
 package eu.codeflash.naviraclient;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Freunde aus NaviraSOCIALS. Beide Mods bleiben eigenständig: Ist die andere da, benutzt der Client ihre Verbindung, sonst
@@ -20,6 +23,9 @@ public final class Social {
 	private static final long REFRESH_NANOS = 1_000_000_000L;
 
 	private static Object client;
+	/** Erst NaviraSOCIALS 1.9.0 weiß, wer sonst noch dabei ist. */
+	private static Method users;
+	private static Set<UUID> exampleUsers;
 	private static boolean broken;
 	private static boolean found;
 	private static long refreshed;
@@ -53,6 +59,43 @@ public final class Social {
 	public static boolean friend(String name) {
 		refresh();
 		return !friends.isEmpty() && friends.contains(name);
+	}
+
+	/** Ob sich überhaupt herausfinden lässt, wer NaviraSOCIALS benutzt. */
+	static boolean looksUp() {
+		refresh();
+		return users != null || exampleUsers != null;
+	}
+
+	/** Wer davon NaviraSOCIALS benutzt. Neue Spieler stehen erst nach der Antwort des Servers drin, also regelmäßig aufrufen. */
+	@SuppressWarnings("unchecked")
+	static Set<UUID> users(Collection<UUID> players) {
+		if (exampleUsers != null) {
+			return exampleUsers;
+		}
+
+		if (!ready() || users == null || players.isEmpty()) {
+			return Set.of();
+		}
+
+		try {
+			return (Set<UUID>) users.invoke(client, players);
+		} catch (ReflectiveOperationException | RuntimeException e) {
+			System.err.println("[Navira Client] NaviraSOCIALS sagt nicht, wer es benutzt: " + e);
+			users = null;
+			return Set.of();
+		}
+	}
+
+	/** Lohnt sich bei diesem Spieler eine Anfrage? */
+	static boolean reachable(Game.Target player) {
+		return player.uuid != null && (Link.usesNavira(player.uuid) || of(player.name) != Relation.NONE || users(java.util.List.of(player.uuid)).contains(player.uuid));
+	}
+
+	/** Namen, die auf meine Antwort warten. */
+	static Set<String> waiting() {
+		refresh();
+		return received.keySet();
 	}
 
 	static int count() {
@@ -137,6 +180,12 @@ public final class Social {
 				}
 
 				client = read(socials.getClass(), socials, "client");
+
+				try {
+					users = client.getClass().getMethod("users", Collection.class);
+				} catch (NoSuchMethodException e) {
+					users = null;
+				}
 			}
 
 			found = true;
@@ -166,7 +215,8 @@ public final class Social {
 	}
 
 	/** Für Vorschau und Test ohne NaviraSOCIALS. */
-	static void example(Set<String> friendNames, Set<String> sentNames, Map<String, String> receivedNames) {
+	static void example(Set<String> friendNames, Set<String> sentNames, Map<String, String> receivedNames, Set<UUID> userIds) {
+		exampleUsers = userIds;
 		broken = true;
 		found = ready = true;
 		friends = new HashSet<>(friendNames);
