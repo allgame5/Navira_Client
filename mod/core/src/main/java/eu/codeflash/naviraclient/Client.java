@@ -388,7 +388,8 @@ public final class Client {
 			editHud((HudModule) module("coordinates"));
 		} else {
 			boolean look = page.endsWith("#look");
-			Module module = module(look ? page.substring(0, page.length() - 5) : page);
+			// Großgeschrieben sind Seiten, manche Funktionen heißen genauso.
+			Module module = page.equals(page.toUpperCase(java.util.Locale.ROOT)) ? null : module(look ? page.substring(0, page.length() - 5) : page);
 			game.show(look ? Window.look(module) : module != null ? new Window(module) : new Window(Window.Page.valueOf(page)));
 		}
 	}

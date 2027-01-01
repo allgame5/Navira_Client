@@ -108,7 +108,7 @@ final class ExtraModules {
 
 	private static final class Tps extends HudModule.Value {
 		Tps() {
-			super("tps", Category.HUD, Icon.GAUGE, false, 2, 0, -110, 6, "", true, T.of("Server-TPS", "Server TPS"), T.of("Wie flüssig der Server läuft, 20 ist perfekt", "How smoothly the server runs, 20 is perfect"));
+			super("tps", Category.HUD, Icon.GAUGE, false, 2, 0, -110, 70, "", true, T.of("Server-TPS", "Server TPS"), T.of("Wie flüssig der Server läuft, 20 ist perfekt", "How smoothly the server runs, 20 is perfect"));
 		}
 
 		@Override
@@ -152,7 +152,7 @@ final class ExtraModules {
 		private long before;
 
 		LowFps() {
-			super("lowfps", Category.HUD, Icon.GAUGE, false, 2, 0, -110, 22, "", false, T.of("FPS-Tief", "1 % Low FPS"), T.of("So schlecht sind die langsamsten 1 % der Bilder", "How bad the slowest 1 % of frames are"));
+			super("lowfps", Category.HUD, Icon.GAUGE, false, 2, 0, -110, 86, "", false, T.of("FPS-Tief", "1 % Low FPS"), T.of("So schlecht sind die langsamsten 1 % der Bilder", "How bad the slowest 1 % of frames are"));
 		}
 
 		@Override
@@ -204,7 +204,7 @@ final class ExtraModules {
 
 	private static final class Packs extends HudModule.Value {
 		Packs() {
-			super("packs", Category.HUD, Icon.LAYERS, false, 0, 2, 110, -22, "", false, T.of("Ressourcenpakete", "Resource Packs"), T.of("Welche Pakete gerade eingeschaltet sind", "Which packs are enabled right now"));
+			super("packs", Category.HUD, Icon.LAYERS, false, 0, 2, 110, -84, "", false, T.of("Ressourcenpakete", "Resource Packs"), T.of("Welche Pakete gerade eingeschaltet sind", "Which packs are enabled right now"));
 		}
 
 		@Override
@@ -226,7 +226,7 @@ final class ExtraModules {
 
 	private static final class WeatherInfo extends HudModule.Value {
 		WeatherInfo() {
-			super("weatherinfo", Category.HUD, Icon.CLOUD, false, 0, 2, 110, -38, "", false, T.of("Wetteranzeige", "Weather Display"), T.of("Klar, Regen oder Gewitter", "Clear, rain or thunder"));
+			super("weatherinfo", Category.HUD, Icon.CLOUD, false, 0, 2, 110, -68, "", false, T.of("Wetteranzeige", "Weather Display"), T.of("Klar, Regen oder Gewitter", "Clear, rain or thunder"));
 		}
 
 		@Override
@@ -386,7 +386,7 @@ final class ExtraModules {
 		private String item = "";
 
 		HeldItem() {
-			super("helditem", Category.HUD, Icon.BOX, false, 1, 2, -150, -4, T.of("Item in der Hand", "Held Item"), T.of("Name und wie viele du insgesamt dabeihast", "Name and how many you carry in total"));
+			super("helditem", Category.HUD, Icon.BOX, false, 1, 2, 0, -64, T.of("Item in der Hand", "Held Item"), T.of("Name und wie viele du insgesamt dabeihast", "Name and how many you carry in total"));
 			this.height = 22;
 		}
 
@@ -691,7 +691,7 @@ final class ExtraModules {
 		private float dealt;
 
 		FightStats() {
-			super("fightstats", Category.PVP, Icon.SWORDS, false, 2, 0, -110, 70, "", false, T.of("Kampfstatistik", "Fight Stats"), T.of("Trefferquote und ausgeteilter Schaden", "Hit rate and damage dealt"));
+			super("fightstats", Category.PVP, Icon.SWORDS, false, 2, 0, -110, 102, "", false, T.of("Kampfstatistik", "Fight Stats"), T.of("Trefferquote und ausgeteilter Schaden", "Hit rate and damage dealt"));
 		}
 
 		@Override
@@ -1013,7 +1013,7 @@ final class ExtraModules {
 		private int wait;
 
 		FriendRequest() {
-			super("friendrequest", Category.UTILITY, Icon.USERS, true, "", T.of("Freundschaftsanfrage", "Friend Request"), T.of("Spieler ansehen, Taste drücken, Anfrage ist raus. Mit NaviraSOCIALS", "Look at a player, press the key, done. Needs NaviraSOCIALS"));
+			super("friendrequest", Category.UTILITY, Icon.USERS, true, "", T.of("Freundschaftsanfrage", "Friend Request"), T.of("Spieler ansehen und Taste drücken", "Look at a player and press the key"));
 		}
 
 		@Override

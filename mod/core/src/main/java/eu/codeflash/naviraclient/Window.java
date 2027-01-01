@@ -716,8 +716,10 @@ final class Window implements View {
 			Ui.left(gfx, name.get(i), Type.NORMAL, x + 33, y + (name.size() == 1 ? 17F : 12F + i * 10F), width - 33 - 30, Ui.INK);
 		}
 
-		// Zu lange Beschreibungen stehen ganz in den Einstellungen.
-		Ui.left(gfx, Ui.wrap(each.info.get(), Type.TINY, width - 42, 1).get(0), Type.TINY, x + 8, y + 37F, width - 42, Ui.MUTED);
+		// Regler und Stern brauchen nur unter der Maus Platz. Zu lange Beschreibungen stehen ganz in den Einstellungen.
+		boolean favorite = Config.FAVORITES.contains(each.id);
+		int space = width - (hovered ? 42 : favorite ? 26 : 16);
+		Ui.left(gfx, Ui.wrap(each.info.get(), Type.TINY, space, 1).get(0), Type.TINY, x + 8, y + 37F, space, Ui.MUTED);
 		Ui.toggle(gfx, x + width - 27, y + 8, each.shown);
 		Action details = () -> {
 			this.module = each;
@@ -730,10 +732,13 @@ final class Window implements View {
 		hit(x, y, width, CARD, details, () -> switchModule(each));
 		hit(x + width - 34, y, 34, 26, () -> switchModule(each));
 
-		if (hovered || Config.FAVORITES.contains(each.id)) {
+		if (hovered || favorite) {
 			star(gfx, each, x + width - 15, y + 31);
 		}
-		Icon.SLIDERS.paint(gfx, x + width - 29, y + 31, 9, hovered ? Ui.INK : Ui.OFF);
+
+		if (hovered) {
+			Icon.SLIDERS.paint(gfx, x + width - 29, y + 31, 9, Ui.INK);
+		}
 	}
 
 	private void slide(Module each) {
