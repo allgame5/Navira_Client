@@ -1,0 +1,4 @@
+NAVIRA_MESSUNG Standard: 801.2 us je Bild, 72.0 us je Tick
+[09:46:36] [Render thread/INFO]: [STDOUT]: NAVIRA_COMBO 1
+NAVIRA_MESSUNG Alles: 2776.9 us je Bild, 294.4 us je Tick
+[09:47:58] [Render thread/INFO]: [STDOUT]: NAVIRA_SELBSTTEST_OK
